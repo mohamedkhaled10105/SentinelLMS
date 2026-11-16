@@ -1,0 +1,18 @@
+# Runtime dependencies (proposal Section 4). Compile with:
+#   docker run --rm -v "$PWD:/w" -w /w python:3.12-slim-trixie sh -c \
+#     "pip install -q pip-tools && pip-compile --generate-hashes --allow-unsafe --strip-extras -o requirements/base.txt requirements/base.in"
+Django>=5.2,<5.3          # LTS, security support to April 2028
+psycopg[binary]>=3.2      # PostgreSQL 16 driver
+gunicorn
+celery[redis]
+redis
+django-csp>=4.0           # Content Security Policy
+django-axes>=8.0          # lockout after 5 failures
+django-otp                # TOTP MFA (custom device with encrypted secret)
+argon2-cffi               # Argon2id password hashing
+cryptography              # Fernet field encryption
+nh3                       # HTML sanitising for forum rich text
+whitenoise                # static files from the app container (Nginx cannot see app files)
+python-json-logger>=3.1   # structured logs for Loki
+qrcode                    # MFA enrolment QR code (SVG, no Pillow needed)
+python-magic              # upload type check by content (libmagic in image)

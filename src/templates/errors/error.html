@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">{{ title }}</h1>
+<p>{{ message }}</p>
+{% if reference %}<p class="small text-body-secondary">Reference: <code>{{ reference }}</code></p>{% endif %}
+<p><a href="{% url 'core:home' %}">Return to the home page</a></p>
+{% endblock %}

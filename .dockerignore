@@ -1,0 +1,13 @@
+.git
+.github
+docs
+secrets
+reports
+infra
+**/__pycache__
+**/*.pyc
+.venv
+venv
+src/staticfiles
+.env
+*.env

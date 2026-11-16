@@ -1,0 +1,90 @@
+# Local development on Docker Desktop (Windows, capped at 3 GB by %UserProfile%\.wslconfig).
+#   docker compose -f compose.yaml -f compose.dev.yaml up -d --build
+#   https://localhost:8443  (self-signed certificate)   ·   Mailpit: http://localhost:8025
+# Never run this at the same time as the VirtualBox VM.
+
+secrets:
+  tls_cert: { file: ./secrets/tls/dev.crt }
+  tls_key:  { file: ./secrets/tls/dev.key }
+
+x-dev-env: &dev-env
+  DJANGO_SETTINGS_MODULE: sentinel.settings.dev
+  DJANGO_ALLOWED_HOSTS: localhost
+  DJANGO_CSRF_TRUSTED_ORIGINS: https://localhost:8443
+  DB_SSLMODE: disable          # TLS to PostgreSQL arrives in Phase 10
+  EMAIL_HOST: mailpit
+  EMAIL_PORT: "1025"
+  EMAIL_USE_TLS: "false"
+
+services:
+  nginx:
+    ports: ["127.0.0.1:8443:8443"]   # loopback only: never reachable from the Wi-Fi/LAN
+    environment:
+      SERVER_NAME: localhost
+      HSTS_HEADER: ""                # no HSTS on localhost (it would pin every local project to HTTPS)
+
+  web:
+    build: { context: ., dockerfile: docker/app/Dockerfile, target: dev }
+    image: sentinellms-app:dev
+    environment: *dev-env
+    volumes:
+      - ./src:/app:ro
+      - filestore:/srv/filestore
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/healthz', headers={'Host': 'localhost'}), timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  worker:
+    image: sentinellms-app:dev
+    environment: *dev-env
+    volumes:
+      - ./src:/app:ro
+      - filestore:/srv/filestore
+
+  migrate:
+    image: sentinellms-app:dev
+    environment:
+      <<: *dev-env
+      DB_USER: lms_migrate
+      DB_PASSWORD_SECRET: db_migrate_password
+    volumes: ["./src:/app:ro"]
+
+  # Runs the test suite against the real PostgreSQL. `docker compose ... run --rm test`
+  test:
+    image: sentinellms-app:dev
+    profiles: ["test"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    command: ["pytest", "-p", "no:cacheprovider"]
+    working_dir: /work
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      <<: *dev-env
+      DJANGO_SETTINGS_MODULE: sentinel.settings.test
+      DB_USER: postgres                    # needs CREATEDB for the throwaway test database
+      DB_PASSWORD_SECRET: pg_superuser_password
+    secrets: [django_secret_key, pg_superuser_password, redis_password, fernet_keys]
+    volumes:
+      - ./src:/work/src:ro
+      - ./pyproject.toml:/work/pyproject.toml:ro
+    tmpfs: [/tmp]
+
+  postgres:
+    volumes:
+      # Development hba additionally lets the postgres superuser in from the data network (test runner only).
+      - ./docker/postgres/pg_hba.dev.conf:/etc/postgresql/pg_hba.conf:ro
+
+  mailpit:
+    image: axllent/mailpit:${MAILPIT_IMAGE_TAG:-latest}
+    networks: [app]
+    ports: ["127.0.0.1:8025:8025"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: [/tmp]
+    mem_limit: 64m

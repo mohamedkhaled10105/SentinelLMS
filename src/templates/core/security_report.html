@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Report a security issue · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Report a security issue</h1>
+<p>If you believe you have found a security vulnerability in {{ SITE_NAME }}, please tell us. Reports go to the Information Security Officer.</p>
+<h2 class="h5 mt-4">Please</h2>
+<ul>
+  <li>Describe the issue, the page or feature affected, and the steps to reproduce it.</li>
+  <li>Do not access, change or delete other people's data, and stop as soon as you have shown the problem exists.</li>
+  <li>Do not run denial-of-service tests, automated mass scanning, or social engineering against staff or students.</li>
+  <li>Give us reasonable time to fix the issue before telling anyone else.</li>
+</ul>
+<h2 class="h5 mt-4">Our commitment</h2>
+<ul>
+  <li>We acknowledge reports within 5 working days and keep you informed.</li>
+  <li>We will not take action against good-faith reports that follow this policy.</li>
+</ul>
+<p class="text-body-secondary small mt-4">Machine-readable contact details: <a href="/.well-known/security.txt">/.well-known/security.txt</a> (RFC 9116).</p>
+{% endblock %}

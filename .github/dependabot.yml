@@ -1,0 +1,29 @@
+# Dependabot (proposal 5.2, supply chain): weekly update PRs for Python packages,
+# base images and GitHub Actions. Security updates are raised as soon as advisories appear.
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    ignore:
+      # Stay on the 5.2 LTS line; patch releases still arrive.
+      - dependency-name: "django"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: docker
+    directory: /docker/app
+    schedule:
+      interval: weekly
+      day: monday
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday

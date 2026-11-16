@@ -1,0 +1,37 @@
+{% load static sri %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  {# HTMX hardening: no eval, no inline script execution, no injected indicator <style>, same-origin only #}
+  <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"historyCacheSize":0}'>
+  <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" integrity="{% sri 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}" integrity="{% sri 'css/app.css' %}">
+</head>
+{# CSRF token for every HTMX request comes from the page, so the cookie can stay HttpOnly #}
+<body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
+  <nav class="navbar navbar-expand bg-body-tertiary border-bottom" aria-label="Main">
+    <div class="container">
+      <a class="navbar-brand fw-semibold" href="{% url 'core:home' %}">{{ SITE_NAME }}</a>
+    </div>
+  </nav>
+  {% if DEBUG_BANNER %}<div class="alert alert-warning rounded-0 mb-0 py-1 text-center small" role="status">Development build: not for real data</div>{% endif %}
+  <main id="main" class="container py-4">
+    {% if messages %}
+      {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}" role="alert">{{ message }}</div>{% endfor %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="border-top py-3 mt-auto">
+    <div class="container small d-flex flex-wrap gap-3 justify-content-between">
+      <span>&copy; {% now "Y" %} {{ SITE_NAME }}</span>
+      <a href="{% url 'core:security_report' %}">Report a security issue</a>
+    </div>
+  </footer>
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" integrity="{% sri 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
+  <script src="{% static 'vendor/htmx/htmx.min.js' %}" integrity="{% sri 'vendor/htmx/htmx.min.js' %}" defer></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Development and CI tooling, constrained to the exact runtime versions.
+-c base.txt
+pip-tools
+pytest
+pytest-django
+pytest-cov
+ruff
+bandit[toml]
+pip-audit

@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Generate SentinelLMS secrets into ./secrets (git-ignored). Standard library only.
+
+    python scripts/gen_secrets.py            # create anything missing
+    python scripts/gen_secrets.py --force    # regenerate everything (breaks existing DB passwords!)
+
+Also creates a self-signed development TLS certificate for https://localhost:8443
+(needs `openssl`, which ships with Git for Windows and Ubuntu).
+"""
+from __future__ import annotations
+
+import argparse
+import base64
+import os
+import secrets
+import shutil
+import subprocess  # nosec B404 - fixed argument list, no user input
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "secrets"
+
+PASSWORDS = [
+    "pg_superuser_password",  # postgres superuser: init scripts only
+    "db_migrate_password",    # lms_migrate: DDL, used by the one-off migrate job
+    "db_app_password",        # lms_app: DML only, insert-only on audit_log
+    "db_readonly_password",   # lms_readonly: reports
+    "redis_password",         # Redis ACL user "lms"
+]
+
+
+def write(name: str, value: str, force: bool) -> None:
+    path = OUT / name
+    if path.exists() and not force:
+        print(f"  keep   {name}")
+        return
+    path.write_text(value + "\n", encoding="utf-8")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
+    print(f"  write  {name}")
+
+
+def dev_tls(force: bool) -> None:
+    tls = OUT / "tls"
+    tls.mkdir(exist_ok=True)
+    crt, key = tls / "dev.crt", tls / "dev.key"
+    if crt.exists() and key.exists() and not force:
+        print("  keep   tls/dev.crt, tls/dev.key")
+        return
+    openssl = shutil.which("openssl")
+    if not openssl:
+        sys.exit("openssl not found: install Git for Windows or run this script on Linux")
+    subprocess.run(  # noqa: S603  # nosec B603 - fixed argv, no shell, no user input
+        [openssl, "req", "-x509", "-newkey", "rsa:3072", "-sha256", "-days", "365", "-nodes",
+         "-keyout", str(key), "-out", str(crt), "-subj", "/CN=localhost",
+         "-addext", "subjectAltName=DNS:localhost,IP:127.0.0.1"],
+        check=True, capture_output=True,
+    )
+    print("  write  tls/dev.crt, tls/dev.key (self-signed, development only)")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--force", action="store_true")
+    args = parser.parse_args()
+    OUT.mkdir(exist_ok=True)
+    print(f"Secrets directory: {OUT}")
+    write("django_secret_key", secrets.token_urlsafe(64), args.force)
+    for name in PASSWORDS:
+        write(name, secrets.token_urlsafe(32), args.force)
+    # Fernet key list (newest first) for field-level encryption; supports rotation via MultiFernet.
+    write("fernet_keys", base64.urlsafe_b64encode(secrets.token_bytes(32)).decode(), args.force)
+    dev_tls(args.force)
+
+
+if __name__ == "__main__":
+    main()

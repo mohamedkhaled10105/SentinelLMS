@@ -1,0 +1,116 @@
+# SentinelLMS CI: every push and pull request runs SAST, a dependency audit, tests,
+# the Django deployment check and container scanning (proposal 5.8, "Security testing").
+name: ci
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 5 * * 1"   # weekly: catch newly published CVEs in unchanged code
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-sast:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes --no-deps -r requirements/base.txt -r requirements/dev.txt
+      - name: Ruff (lint + flake8-bandit rules)
+        run: ruff check .
+      - name: Bandit
+        run: bandit -c pyproject.toml -r src -ll
+      - name: Semgrep (registry packs + project rules)
+        run: >
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:latest
+          semgrep scan --error --metrics=off
+          --config p/django --config p/python --config p/secrets
+          --config security/semgrep/ src
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes --no-deps -r requirements/base.txt -r requirements/dev.txt
+      - name: pip-audit (known vulnerabilities in pinned dependencies)
+        run: pip-audit --strict --require-hashes --disable-pip -r requirements/base.txt
+
+  tests:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: ci-only-password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SENTINEL_SECRETS_DIR: ${{ github.workspace }}/.ci-secrets
+      DB_HOST: localhost
+      DB_USER: postgres
+      DB_PASSWORD_SECRET: db_password
+      DB_SSLMODE: disable
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes --no-deps -r requirements/base.txt -r requirements/dev.txt
+      - name: Create throwaway CI secrets
+        run: python scripts/ci_secrets.py .ci-secrets ci-only-password
+      - name: Django deployment check (production settings must pass with no warnings)
+        working-directory: src
+        env:
+          DJANGO_SETTINGS_MODULE: sentinel.settings.prod
+          DJANGO_ALLOWED_HOSTS: lms.example.edu
+          DB_SSLMODE: disable
+        run: python manage.py check --deploy --fail-level WARNING
+      - name: No missing migrations
+        working-directory: src
+        env:
+          DJANGO_SETTINGS_MODULE: sentinel.settings.test
+        run: python manage.py makemigrations --check --dry-run
+      - name: Tests
+        run: pytest --cov --cov-report=term-missing
+
+  container:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build production image
+        run: docker build -f docker/app/Dockerfile --target prod -t sentinellms-app:ci .
+      - name: Trivy image scan (fixable HIGH/CRITICAL fail the build)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: sentinellms-app:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Trivy config scan (Dockerfile, compose)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: HIGH,CRITICAL
+          exit-code: "1"

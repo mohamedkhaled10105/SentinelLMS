@@ -1,0 +1,9 @@
+# Force LF everywhere: shell scripts and configs with CRLF break inside Linux containers.
+* text=auto eol=lf
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

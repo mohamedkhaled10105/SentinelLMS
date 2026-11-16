@@ -1,0 +1,242 @@
+# SentinelLMS: production stack (Ubuntu 24.04 VM). Local development adds compose.dev.yaml.
+#
+# Security zones are Docker networks (proposal Section 1.2):
+#   edge  cloudflared + Nginx/ModSecurity           (only Nginx bridges edge -> app)
+#   app   Nginx, Django/Gunicorn, Celery, ClamAV    (has outbound internet for SMTP / breached-password API)
+#   data  PostgreSQL, Redis                         internal: no route to or from the internet
+#   mon   Loki, Alloy, Grafana                      internal (Phase 11)
+# Nginx is never attached to `data`, so the edge tier cannot reach the database.
+# No port is published here: the internet reaches Nginx only through the Cloudflare Tunnel.
+
+name: sentinellms
+
+x-hardening: &hardening
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5", tag: "{{.Name}}" }
+
+x-app-env: &app-env
+  DJANGO_ALLOWED_HOSTS: ${SENTINEL_HOSTNAME:-localhost}
+  DJANGO_CSRF_TRUSTED_ORIGINS: https://${SENTINEL_HOSTNAME:-localhost}
+  DJANGO_ADMIN_URL: ${DJANGO_ADMIN_URL:-sentinel-admin/}
+  SENTINEL_TRUSTED_PROXIES: 172.30.1.10/32   # Nginx's fixed address on the app network
+  DB_HOST: postgres
+  DB_NAME: sentinel
+  DB_USER: lms_app
+  DB_PASSWORD_SECRET: db_app_password
+  DB_SSLMODE: ${DB_SSLMODE:-verify-full}
+  REDIS_HOST: redis
+  EMAIL_HOST: ${EMAIL_HOST:-smtp-relay.brevo.com}
+  EMAIL_PORT: ${EMAIL_PORT:-587}
+  EMAIL_USE_TLS: "true"
+
+x-app-secrets: &app-secrets
+  - django_secret_key
+  - db_app_password
+  - redis_password
+  - fernet_keys
+
+networks:
+  edge:
+    ipam: { config: [{ subnet: 172.30.0.0/24 }] }
+  app:
+    ipam: { config: [{ subnet: 172.30.1.0/24 }] }
+  data:
+    internal: true
+    ipam: { config: [{ subnet: 172.30.2.0/24 }] }
+  mon:
+    internal: true
+    ipam: { config: [{ subnet: 172.30.3.0/24 }] }
+
+secrets:
+  django_secret_key:     { file: ./secrets/django_secret_key }
+  pg_superuser_password: { file: ./secrets/pg_superuser_password }
+  db_migrate_password:   { file: ./secrets/db_migrate_password }
+  db_app_password:       { file: ./secrets/db_app_password }
+  db_readonly_password:  { file: ./secrets/db_readonly_password }
+  redis_password:        { file: ./secrets/redis_password }
+  fernet_keys:           { file: ./secrets/fernet_keys }
+  tls_cert:              { file: ./secrets/tls/${TLS_CERT_NAME:-origin}.crt }
+  tls_key:               { file: ./secrets/tls/${TLS_CERT_NAME:-origin}.key }
+
+volumes:
+  pgdata:
+  redisdata:
+  filestore:   # on the LUKS-encrypted data disk in the VM (Phase 12)
+
+services:
+  # ------------------------------------------------------------------ edge
+  nginx:
+    <<: *hardening
+    image: owasp/modsecurity-crs:${MODSEC_IMAGE_TAG:-nginx-alpine}
+    networks:
+      edge: { ipv4_address: 172.30.0.20 }
+      app:  { ipv4_address: 172.30.1.10 }
+    depends_on:
+      web: { condition: service_healthy }
+    secrets: [tls_cert, tls_key]
+    environment:
+      SERVER_NAME: ${SENTINEL_HOSTNAME:-localhost}
+      DJANGO_ADMIN_URL: ${DJANGO_ADMIN_URL:-sentinel-admin/}
+      TRUSTED_EDGE_PROXY: 172.30.0.30          # cloudflared (Nginx trusts CF-Connecting-IP only from it)
+      HSTS_HEADER: "max-age=31536000; includeSubDomains; preload"
+      # ModSecurity v3 + OWASP CRS 4 (image variables)
+      MODSEC_RULE_ENGINE: "On"
+      PARANOIA: "1"                # raised to 2 after tuning (Phase 10)
+      BLOCKING_PARANOIA: "1"
+      ANOMALY_INBOUND: "5"
+      ANOMALY_OUTBOUND: "4"
+      ALLOWED_METHODS: "GET HEAD POST OPTIONS"
+      MODSEC_REQ_BODY_LIMIT: "27262976"          # 26 MB: 25 MB upload + form overhead
+      MODSEC_REQ_BODY_NOFILES_LIMIT: "2621440"
+      MAX_FILE_SIZE: "26214400"
+      MODSEC_AUDIT_ENGINE: "RelevantOnly"
+      MODSEC_AUDIT_LOG_FORMAT: "JSON"
+      MODSEC_AUDIT_LOG: "/dev/stdout"
+      MODSEC_RESP_BODY_ACCESS: "Off"
+    volumes:
+      - ./docker/nginx/default.conf.template:/etc/nginx/templates/conf.d/default.conf.template:ro
+      - ./docker/nginx/sentinel_proxy.conf:/etc/nginx/sentinel_proxy.conf:ro
+      - ./docker/nginx/modsecurity/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:/opt/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
+      - ./docker/nginx/modsecurity/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf:/opt/owasp-crs/rules/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf:ro
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+      - /var/run
+      - /etc/nginx/conf.d
+      - /etc/modsecurity.d:uid=101,gid=101
+    mem_limit: 256m
+
+  # ------------------------------------------------------------------ app
+  web:
+    <<: *hardening
+    build: { context: ., dockerfile: docker/app/Dockerfile, target: prod }
+    image: sentinellms-app:${APP_TAG:-latest}
+    networks:
+      app:  { ipv4_address: 172.30.1.20 }
+      data:
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    environment: *app-env
+    secrets: *app-secrets
+    volumes:
+      - filestore:/srv/filestore
+    tmpfs: [/tmp]
+    mem_limit: 512m
+
+  worker:
+    <<: *hardening
+    image: sentinellms-app:${APP_TAG:-latest}
+    command: ["celery", "-A", "sentinel", "worker", "-l", "INFO", "--concurrency", "1"]
+    networks: [app, data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    environment: *app-env
+    secrets: *app-secrets
+    volumes:
+      - filestore:/srv/filestore
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "celery", "-A", "sentinel", "inspect", "ping", "--timeout", "5"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+    mem_limit: 384m
+
+  # One-off: `docker compose run --rm migrate`. The only service holding DDL rights.
+  migrate:
+    <<: *hardening
+    restart: "no"
+    profiles: ["migrate"]
+    image: sentinellms-app:${APP_TAG:-latest}
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis:    { condition: service_healthy }
+    environment:
+      <<: *app-env
+      DB_USER: lms_migrate
+      DB_PASSWORD_SECRET: db_migrate_password
+    secrets: [django_secret_key, db_migrate_password, redis_password, fernet_keys]
+    tmpfs: [/tmp]
+
+  # Malware scanning for uploads (Phase 5). ~1.2 GB RAM: in development start it with --profile scan.
+  clamav:
+    image: clamav/clamav:${CLAMAV_IMAGE_TAG:-stable}
+    profiles: ["scan"]
+    networks: [app]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    mem_limit: 1536m
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3", tag: "{{.Name}}" }
+
+  # ------------------------------------------------------------------ data
+  postgres:
+    <<: *hardening
+    image: postgres:${POSTGRES_IMAGE_TAG:-16-alpine}
+    user: postgres
+    networks:
+      data: { ipv4_address: 172.30.2.10 }
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/pg_superuser_password
+      POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256"
+    secrets: [pg_superuser_password, db_migrate_password, db_app_password, db_readonly_password]
+    command:
+      - postgres
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
+      - -c
+      - log_statement=ddl
+      - -c
+      - log_line_prefix=%m [%p] user=%u db=%d host=%h app=%a
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=60
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./docker/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+    tmpfs: [/tmp, /var/run/postgresql]
+    shm_size: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres -q"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+
+  redis:
+    <<: *hardening
+    image: redis:${REDIS_IMAGE_TAG:-7-alpine}
+    user: redis
+    entrypoint: ["sh", "/usr/local/etc/redis/entrypoint.sh"]
+    networks:
+      data: { ipv4_address: 172.30.2.20 }
+    secrets: [redis_password]
+    volumes:
+      - redisdata:/data
+      - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ./docker/redis/entrypoint.sh:/usr/local/etc/redis/entrypoint.sh:ro
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --user lms --pass \"$$(cat /run/secrets/redis_password)\" --no-auth-warning ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 192m

@@ -1,0 +1,3 @@
+/* SentinelLMS styles: plain CSS, no inline styles anywhere (CSP style-src 'self'). */
+html, body { height: 100%; }
+body { display: flex; flex-direction: column; }

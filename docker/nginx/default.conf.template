@@ -1,0 +1,113 @@
+# SentinelLMS Nginx + ModSecurity v3 (OWASP CRS 4): second WAF layer (proposal 5.4).
+# Rendered by the image's envsubst step; only variables defined in the container environment
+# are replaced (${SERVER_NAME}, ${HSTS_HEADER}, ...). Nginx variables such as $host stay as they are.
+
+# ---- client IP: trust CF-Connecting-IP only when the TCP peer is cloudflared
+set_real_ip_from ${TRUSTED_EDGE_PROXY};
+real_ip_header CF-Connecting-IP;
+real_ip_recursive off;
+
+# ---- rate limits (per real client IP)
+limit_req_zone $binary_remote_addr zone=sentinel_general:10m rate=20r/s;
+limit_req_zone $binary_remote_addr zone=sentinel_auth:10m rate=10r/m;
+limit_conn_zone $binary_remote_addr zone=sentinel_conn:10m;
+limit_req_status 429;
+limit_conn_status 429;
+
+# ---- second-layer security headers: only added when Django did not already send them,
+#      so Nginx-generated responses (429, 404, WAF blocks) are covered too, without duplicates.
+map $upstream_http_x_content_type_options $sentinel_nosniff { "" "nosniff"; default ""; }
+map $upstream_http_x_frame_options $sentinel_xfo { "" "DENY"; default ""; }
+map $upstream_http_referrer_policy $sentinel_referrer { "" "strict-origin-when-cross-origin"; default ""; }
+map $upstream_http_permissions_policy $sentinel_permissions { "" "camera=(), microphone=(), geolocation=(), payment=(), usb=()"; default ""; }
+map $upstream_http_content_security_policy $sentinel_csp { "" "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"; default ""; }
+map $upstream_http_strict_transport_security $sentinel_hsts { "" "${HSTS_HEADER}"; default ""; }
+
+log_format sentinel_json escape=json '{"time":"$time_iso8601","request_id":"$request_id",'
+  '"client_ip":"$remote_addr","method":"$request_method","uri":"$uri","status":$status,'
+  '"bytes":$body_bytes_sent,"duration":$request_time,"upstream_status":"$upstream_status",'
+  '"user_agent":"$http_user_agent","referer":"$http_referer","host":"$host"}';
+
+upstream sentinel_django {
+    server web:8000;
+    keepalive 16;
+}
+
+# Plain HTTP: redirect only.
+server {
+    listen 8080 default_server;
+    server_name _;
+    server_tokens off;
+    access_log /dev/stdout sentinel_json;
+    location / { return 301 https://$host$request_uri; }
+}
+
+# Reject requests for any host name other than ours (host-header attacks, IP scans).
+server {
+    listen 8443 ssl default_server;
+    server_name _;
+    server_tokens off;
+    ssl_certificate     /run/secrets/tls_cert;
+    ssl_certificate_key /run/secrets/tls_key;
+    access_log /dev/stdout sentinel_json;
+    return 444;
+}
+
+server {
+    listen 8443 ssl;
+    http2 on;
+    server_name ${SERVER_NAME};
+    server_tokens off;
+
+    # ---- TLS (Mozilla "intermediate"): TLS 1.2+ only, forward secrecy, no tickets
+    ssl_certificate     /run/secrets/tls_cert;
+    ssl_certificate_key /run/secrets/tls_key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SentinelSSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # ---- WAF
+    modsecurity on;
+    modsecurity_rules_file /etc/modsecurity.d/setup.conf;
+
+    # ---- request limits (uploads up to 25 MB)
+    client_max_body_size 26m;
+    client_body_timeout 15s;
+    client_header_timeout 15s;
+    send_timeout 30s;
+    keepalive_timeout 30s;
+    large_client_header_buffers 4 8k;
+    limit_conn sentinel_conn 30;
+
+    access_log /dev/stdout sentinel_json;
+
+    add_header X-Content-Type-Options $sentinel_nosniff always;
+    add_header X-Frame-Options $sentinel_xfo always;
+    add_header Referrer-Policy $sentinel_referrer always;
+    add_header Permissions-Policy $sentinel_permissions always;
+    add_header Content-Security-Policy $sentinel_csp always;
+    add_header Strict-Transport-Security $sentinel_hsts always;
+
+    # Only the methods the application uses.
+    if ($request_method !~ ^(GET|HEAD|POST)$) { return 405; }
+
+    # Never publish: the Django admin (SSH tunnel only, Phase 10), the internal health check,
+    # and dot-files other than /.well-known/.
+    location ^~ /${DJANGO_ADMIN_URL} { return 404; }
+    location = /healthz { return 404; }
+    location ~ /\.(?!well-known/) { return 404; }
+
+    # Authentication endpoints get a much stricter rate limit (proposal 5.2).
+    location ~ ^/accounts/(login|password-reset|mfa)/ {
+        limit_req zone=sentinel_auth burst=5 nodelay;
+        include /etc/nginx/sentinel_proxy.conf;
+    }
+
+    location / {
+        limit_req zone=sentinel_general burst=40 nodelay;
+        include /etc/nginx/sentinel_proxy.conf;
+    }
+}

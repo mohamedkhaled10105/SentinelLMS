@@ -1,0 +1,35 @@
+[project]
+name = "sentinellms"
+version = "0.1.0"
+description = "SentinelLMS: a secure learning management system (KH6000CMD Security coursework)"
+requires-python = ">=3.12,<3.13"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "sentinel.settings.test"
+pythonpath = ["src"]
+testpaths = ["src"]
+python_files = ["test_*.py"]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+src = ["src"]
+extend-exclude = ["src/*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "DJ"]
+ignore = ["S101"]  # assert is fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"src/**/tests/*" = ["S"]
+"src/**/test_*.py" = ["S"]
+"src/sentinel/settings/*" = ["F403", "F405"]
+
+[tool.bandit]
+exclude_dirs = ["src/staticfiles", "tests"]
+skips = []
+
+[tool.coverage.run]
+source = ["src"]
+omit = ["*/migrations/*", "*/tests/*", "src/sentinel/settings/*"]

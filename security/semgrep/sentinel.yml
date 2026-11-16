@@ -1,0 +1,91 @@
+# SentinelLMS project rules (proposal 5.1, 5.2). Run together with the registry rule packs
+# p/django, p/python and p/secrets in CI. Any finding fails the build.
+rules:
+  - id: sentinel-no-mark-safe
+    languages: [python]
+    severity: ERROR
+    message: mark_safe/SafeString bypass auto-escaping (XSS). Render via templates, or sanitise with nh3.
+    pattern-either:
+      - pattern: django.utils.safestring.mark_safe(...)
+      - pattern: mark_safe(...)
+      - pattern: django.utils.safestring.SafeString(...)
+      - pattern: SafeString(...)
+
+  - id: sentinel-no-safe-filter
+    languages: [generic]
+    severity: ERROR
+    message: The |safe filter and autoescape off disable auto-escaping (XSS).
+    paths:
+      include: ["*.html", "*.txt"]
+    pattern-either:
+      - pattern-regex: \|\s*safe\b
+      - pattern-regex: \{%\s*autoescape\s+off\s*%\}
+
+  - id: sentinel-no-raw-sql
+    languages: [python]
+    severity: ERROR
+    message: Raw SQL is not allowed in application code; use the ORM (parameterised). Schema SQL belongs in migrations.
+    paths:
+      exclude: ["*/migrations/*"]
+    pattern-either:
+      - pattern: $M.objects.raw(...)
+      - pattern: $QS.extra(...)
+      - pattern: RawSQL(...)
+      - pattern: $CURSOR.execute(...)
+
+  - id: sentinel-no-csrf-exempt
+    languages: [python]
+    severity: ERROR
+    message: csrf_exempt is forbidden; every state-changing request must carry a CSRF token.
+    pattern-either:
+      - pattern: django.views.decorators.csrf.csrf_exempt
+      - pattern: csrf_exempt
+
+  - id: sentinel-no-shell
+    languages: [python]
+    severity: ERROR
+    message: No shell commands built from input (proposal 5.2).
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+
+  - id: sentinel-no-server-side-fetch
+    languages: [python]
+    severity: WARNING
+    message: Outbound HTTP from the app is an SSRF risk. Only fixed, allow-listed URLs (e.g. the breached-password API) are allowed, each documented.
+    paths:
+      exclude: ["*/tests/*", "*/test_*.py"]
+    pattern-either:
+      - pattern: requests.$F(...)
+      - pattern: urllib.request.urlopen(...)
+      - pattern: httpx.$F(...)
+
+  - id: sentinel-no-pickle
+    languages: [python]
+    severity: ERROR
+    message: pickle/marshal deserialisation of untrusted data allows code execution; use JSON.
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+      - pattern: marshal.loads(...)
+
+  - id: sentinel-modelform-all-fields
+    languages: [python]
+    severity: ERROR
+    message: ModelForms must list fields explicitly (mass assignment, e.g. is_staff).
+    pattern-either:
+      - pattern: |
+          class $F(...):
+            ...
+            class Meta:
+              ...
+              fields = "__all__"
+              ...
+      - pattern: |
+          class $F(...):
+            ...
+            class Meta:
+              ...
+              exclude = $X
+              ...
