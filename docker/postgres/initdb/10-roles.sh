@@ -5,9 +5,10 @@
 #   lms_app      DML only, no DDL; audit_log is made insert-only in its migration (Phase 1).
 #   lms_readonly SELECT only, for reports.
 set -eu
-MIGRATE_PW="$(cat /run/secrets/db_migrate_password)"
-APP_PW="$(cat /run/secrets/db_app_password)"
-RO_PW="$(cat /run/secrets/db_readonly_password)"
+secret() { tr -d '\r\n' < "/run/secrets/$1"; }  # tolerate CRLF files created on Windows
+MIGRATE_PW="$(secret db_migrate_password)"
+APP_PW="$(secret db_app_password)"
+RO_PW="$(secret db_readonly_password)"
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \
   -v migrate_pw="$MIGRATE_PW" -v app_pw="$APP_PW" -v ro_pw="$RO_PW" <<'SQL'

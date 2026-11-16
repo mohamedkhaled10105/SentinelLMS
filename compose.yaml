@@ -60,8 +60,8 @@ secrets:
   db_readonly_password:  { file: ./secrets/db_readonly_password }
   redis_password:        { file: ./secrets/redis_password }
   fernet_keys:           { file: ./secrets/fernet_keys }
-  tls_cert:              { file: ./secrets/tls/${TLS_CERT_NAME:-origin}.crt }
-  tls_key:               { file: ./secrets/tls/${TLS_CERT_NAME:-origin}.key }
+  tls_cert:              { file: "./secrets/tls/${TLS_CERT_NAME:-origin}.crt" }
+  tls_key:               { file: "./secrets/tls/${TLS_CERT_NAME:-origin}.key" }
 
 volumes:
   pgdata:
@@ -72,6 +72,10 @@ services:
   # ------------------------------------------------------------------ edge
   nginx:
     <<: *hardening
+    # Exception to read_only: the ModSecurity image renders its templates, copies its config and
+    # edits crs-setup.conf at start-up. Phase 10 replaces this with our own image that bakes the
+    # rendered config in at build time, so Nginx can run read-only too.
+    read_only: false
     image: owasp/modsecurity-crs:${MODSEC_IMAGE_TAG:-nginx-alpine}
     networks:
       edge: { ipv4_address: 172.30.0.20 }
@@ -98,17 +102,13 @@ services:
       MODSEC_AUDIT_LOG_FORMAT: "JSON"
       MODSEC_AUDIT_LOG: "/dev/stdout"
       MODSEC_RESP_BODY_ACCESS: "Off"
+      ACCESSLOG: /dev/stdout
+      ERRORLOG: /dev/stderr
     volumes:
       - ./docker/nginx/default.conf.template:/etc/nginx/templates/conf.d/default.conf.template:ro
       - ./docker/nginx/sentinel_proxy.conf:/etc/nginx/sentinel_proxy.conf:ro
       - ./docker/nginx/modsecurity/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:/opt/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
       - ./docker/nginx/modsecurity/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf:/opt/owasp-crs/rules/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf:ro
-    tmpfs:
-      - /tmp
-      - /var/cache/nginx
-      - /var/run
-      - /etc/nginx/conf.d
-      - /etc/modsecurity.d:uid=101,gid=101
     mem_limit: 256m
 
   # ------------------------------------------------------------------ app
@@ -235,7 +235,8 @@ services:
       - ./docker/redis/entrypoint.sh:/usr/local/etc/redis/entrypoint.sh:ro
     tmpfs: [/tmp]
     healthcheck:
-      test: ["CMD-SHELL", "redis-cli --user lms --pass \"$$(cat /run/secrets/redis_password)\" --no-auth-warning ping | grep -q PONG"]
+      # Password via REDISCLI_AUTH, not argv, so it never shows in the process list.
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(tr -d '\\r\\n' < /run/secrets/redis_password)\" redis-cli --user lms ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 10

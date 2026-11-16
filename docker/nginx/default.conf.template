@@ -7,6 +7,9 @@ set_real_ip_from ${TRUSTED_EDGE_PROXY};
 real_ip_header CF-Connecting-IP;
 real_ip_recursive off;
 
+# ---- do not advertise the server software at all (server_tokens only hides the version)
+more_clear_headers Server;
+
 # ---- rate limits (per real client IP)
 limit_req_zone $binary_remote_addr zone=sentinel_general:10m rate=20r/s;
 limit_req_zone $binary_remote_addr zone=sentinel_auth:10m rate=10r/m;
@@ -69,9 +72,8 @@ server {
     ssl_session_timeout 1d;
     ssl_session_tickets off;
 
-    # ---- WAF
-    modsecurity on;
-    modsecurity_rules_file /etc/modsecurity.d/setup.conf;
+    # ---- WAF: ModSecurity v3 + CRS 4 is enabled for every server at http level by the
+    #      image (conf.d/modsecurity.conf). Declaring it again here would load the CRS twice.
 
     # ---- request limits (uploads up to 25 MB)
     client_max_body_size 26m;

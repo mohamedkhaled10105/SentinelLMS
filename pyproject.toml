@@ -10,6 +10,10 @@ pythonpath = ["src"]
 testpaths = ["src"]
 python_files = ["test_*.py"]
 addopts = "-ra --strict-markers"
+filterwarnings = [
+    # WhiteNoise: STATIC_ROOT only exists after collectstatic (production image); tests use finders.
+    "ignore:No directory at:UserWarning",
+]
 
 [tool.ruff]
 line-length = 110

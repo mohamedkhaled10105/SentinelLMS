@@ -35,7 +35,9 @@ def write(name: str, value: str, force: bool) -> None:
     if path.exists() and not force:
         print(f"  keep   {name}")
         return
-    path.write_text(value + "\n", encoding="utf-8")
+    # newline="\n": in text mode Windows would write CRLF, and shell readers would keep the "\r".
+    with path.open("w", encoding="utf-8", newline="\n") as fh:
+        fh.write(value + "\n")
     try:
         os.chmod(path, 0o600)
     except OSError:
