@@ -75,6 +75,8 @@ def main() -> None:
         write(name, secrets.token_urlsafe(32), args.force)
     # Fernet key list (newest first) for field-level encryption; supports rotation via MultiFernet.
     write("fernet_keys", base64.urlsafe_b64encode(secrets.token_bytes(32)).decode(), args.force)
+    # HMAC key for blind indexes (searchable hash of encrypted values such as national_id).
+    write("blind_index_key", secrets.token_urlsafe(48), args.force)
     dev_tls(args.force)
 
 

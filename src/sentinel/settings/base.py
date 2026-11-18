@@ -12,11 +12,14 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from celery.schedules import crontab
 from csp.constants import NONE, SELF
 from django.core.exceptions import ImproperlyConfigured
 
+from sentinel.secretfiles import read_secret, secrets_dir
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent  # .../src
-SECRETS_DIR = Path(os.environ.get("SENTINEL_SECRETS_DIR", "/run/secrets"))
+SECRETS_DIR = secrets_dir()
 
 
 def env(name: str, default: str | None = None) -> str:
@@ -32,19 +35,6 @@ def env_bool(name: str, default: bool = False) -> bool:
 
 def env_list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in os.environ.get(name, default).split(",") if item.strip()]
-
-
-def read_secret(name: str) -> str:
-    """Read a Docker secret. `<NAME>_FILE` env var may point to another path (CI, tests)."""
-    override = os.environ.get(f"{name.upper()}_FILE")
-    path = Path(override) if override else SECRETS_DIR / name
-    try:
-        value = path.read_text(encoding="utf-8").strip()
-    except OSError as exc:
-        raise ImproperlyConfigured(f"Secret '{name}' not readable at {path}") from exc
-    if not value:
-        raise ImproperlyConfigured(f"Secret '{name}' at {path} is empty")
-    return value
 
 
 # --------------------------------------------------------------------------- core
@@ -260,7 +250,19 @@ CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_TIME_LIMIT = 300
 CELERY_WORKER_HIJACK_ROOT_LOGGER = False
-CELERY_BEAT_SCHEDULE: dict = {}  # schedule kept in code, no DB tables (filled from Phase 1)
+# Schedule kept in code (no DB tables). Run by the `beat` service.
+CELERY_BEAT_SCHEDULE: dict = {
+    "verify-audit-chain-daily": {
+        "task": "audit.tasks.verify_audit_chain",
+        "schedule": crontab(hour=2, minute=15),  # 02:15 UTC
+    },
+}
+
+# --------------------------------------------------------------------------- field encryption (Phase 1)
+# Fernet keys (newest first, one per line) for (enc) columns; read lazily by core.crypto.
+SENTINEL_FERNET_KEYS_SECRET = "fernet_keys"  # noqa: S105  # secret *file name*, not a secret
+# Separate HMAC key for blind indexes (equality lookups on encrypted values, e.g. national_id).
+SENTINEL_BLIND_INDEX_SECRET = "blind_index_key"  # noqa: S105  # secret *file name*
 
 # --------------------------------------------------------------------------- network trust
 # Only these proxies may tell us the client IP (Nginx on the app network).

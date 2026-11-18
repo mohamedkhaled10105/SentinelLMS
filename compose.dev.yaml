@@ -43,6 +43,11 @@ services:
       - ./src:/app:ro
       - filestore:/srv/filestore
 
+  beat:
+    image: sentinellms-app:dev
+    environment: *dev-env
+    volumes: ["./src:/app:ro"]
+
   migrate:
     image: sentinellms-app:dev
     environment:
@@ -68,7 +73,7 @@ services:
       DJANGO_SETTINGS_MODULE: sentinel.settings.test
       DB_USER: postgres                    # needs CREATEDB for the throwaway test database
       DB_PASSWORD_SECRET: pg_superuser_password
-    secrets: [django_secret_key, pg_superuser_password, redis_password, fernet_keys]
+    secrets: [django_secret_key, pg_superuser_password, redis_password, fernet_keys, blind_index_key]
     volumes:
       - ./src:/work/src:ro
       - ./pyproject.toml:/work/pyproject.toml:ro

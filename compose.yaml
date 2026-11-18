@@ -39,6 +39,7 @@ x-app-secrets: &app-secrets
   - db_app_password
   - redis_password
   - fernet_keys
+  - blind_index_key
 
 networks:
   edge:
@@ -60,6 +61,7 @@ secrets:
   db_readonly_password:  { file: ./secrets/db_readonly_password }
   redis_password:        { file: ./secrets/redis_password }
   fernet_keys:           { file: ./secrets/fernet_keys }
+  blind_index_key:       { file: ./secrets/blind_index_key }
   tls_cert:              { file: "./secrets/tls/${TLS_CERT_NAME:-origin}.crt" }
   tls_key:               { file: "./secrets/tls/${TLS_CERT_NAME:-origin}.key" }
 
@@ -149,6 +151,20 @@ services:
       retries: 3
     mem_limit: 384m
 
+  # Scheduler: queues periodic tasks (daily audit-chain verification, later retention jobs).
+  # Only talks to the Redis broker, so it sits on the data network alone.
+  beat:
+    <<: *hardening
+    image: sentinellms-app:${APP_TAG:-latest}
+    command: ["celery", "-A", "sentinel", "beat", "-l", "INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    networks: [data]
+    depends_on:
+      redis: { condition: service_healthy }
+    environment: *app-env
+    secrets: *app-secrets
+    tmpfs: [/tmp]
+    mem_limit: 128m
+
   # One-off: `docker compose run --rm migrate`. The only service holding DDL rights.
   migrate:
     <<: *hardening
@@ -164,7 +180,7 @@ services:
       <<: *app-env
       DB_USER: lms_migrate
       DB_PASSWORD_SECRET: db_migrate_password
-    secrets: [django_secret_key, db_migrate_password, redis_password, fernet_keys]
+    secrets: [django_secret_key, db_migrate_password, redis_password, fernet_keys, blind_index_key]
     tmpfs: [/tmp]
 
   # Malware scanning for uploads (Phase 5). ~1.2 GB RAM: in development start it with --profile scan.

@@ -51,6 +51,22 @@ docker compose -f compose.yaml -f compose.dev.yaml --profile test run --rm test
 
 ClamAV needs about 1.2 GB of RAM, so in development it only starts with `--profile scan`.
 
+## Database, encryption and audit log
+
+- 36 tables (proposal Section 3) with random UUID keys. National ID, phone and MFA secrets are
+  encrypted with Fernet before they reach PostgreSQL; the keys are in `secrets/fernet_keys`
+  (newest first) and `secrets/blind_index_key`.
+- `audit_log` is append-only and hash-chained by a database trigger. Check the chain (also runs
+  daily at 02:15 UTC through the `beat` service):
+
+  ```bash
+  docker compose -f compose.yaml -f compose.dev.yaml exec web python manage.py verify_audit_chain
+  ```
+
+- Rotate the encryption key: put a new key on the first line of `secrets/fernet_keys`, keep the
+  old one below it, restart `web` and `worker`, then run
+  `python manage.py rotate_encryption_keys` and finally remove the old key.
+
 ## Updating dependencies
 
 Edit `requirements/*.in`, then regenerate the hash-pinned lock files inside Python 3.12:

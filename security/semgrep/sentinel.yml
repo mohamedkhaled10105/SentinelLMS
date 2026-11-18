@@ -25,8 +25,10 @@ rules:
     languages: [python]
     severity: ERROR
     message: Raw SQL is not allowed in application code; use the ORM (parameterised). Schema SQL belongs in migrations.
+    # Tests attack the database with raw SQL on purpose (privilege and tamper tests). Any other
+    # exception needs an inline `nosemgrep: sentinel-no-raw-sql` with a reason, so it shows up in review.
     paths:
-      exclude: ["*/migrations/*"]
+      exclude: ["**/migrations/**", "**/tests/**", "**/conftest.py"]
     pattern-either:
       - pattern: $M.objects.raw(...)
       - pattern: $QS.extra(...)
@@ -55,7 +57,7 @@ rules:
     severity: WARNING
     message: Outbound HTTP from the app is an SSRF risk. Only fixed, allow-listed URLs (e.g. the breached-password API) are allowed, each documented.
     paths:
-      exclude: ["*/tests/*", "*/test_*.py"]
+      exclude: ["**/tests/**", "**/test_*.py"]
     pattern-either:
       - pattern: requests.$F(...)
       - pattern: urllib.request.urlopen(...)
