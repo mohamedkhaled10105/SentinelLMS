@@ -19,7 +19,7 @@ src/staticfiles/
 !.env.example
 
 # Reports generated locally (curated copies live in docs/testing/)
-reports/
+/reports/
 
 # Editors / OS
 .vscode/
