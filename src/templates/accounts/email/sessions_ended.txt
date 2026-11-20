@@ -1,0 +1,7 @@
+Hello {{ name }},
+
+{{ count }} other session(s) of your SentinelLMS account were signed out at {{ when }} (IP {{ ip }}).
+
+If this wasn't you, change your password straight away and contact the IT helpdesk.
+
+SentinelLMS security

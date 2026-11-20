@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Privacy notice · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h4 mb-3">Privacy notice</h1>
+<p class="small text-body-secondary">Version {{ version }}</p>
+<div class="border rounded p-3 mb-3 small">
+  <p><strong>Who we are.</strong> SentinelLMS is the learning platform of Simpsons University. The Data Protection Officer can be reached through the university.</p>
+  <p><strong>What we collect and why.</strong> Your university ID, name and e-mail to run your account; course enrolments, submissions, grades and attendance to deliver teaching and assessment; your national ID and phone only where university regulations require them (stored encrypted); and security logs (sign-ins, IP addresses) to protect your account.</p>
+  <p><strong>Legal basis.</strong> Egypt's Personal Data Protection Law 151/2020 and the UK GDPR: performance of your study contract and the university's legal obligations; security logging is in the legitimate interest of protecting the platform.</p>
+  <p><strong>How long.</strong> Security logs: 180 days online, then 1 year archived. Submissions: the length of your study plus 1 year. Grades and transcripts: permanently.</p>
+  <p><strong>Your rights.</strong> You can ask for a copy of your data, its correction or erasure (where the law allows), or object to processing. The full notice and request form arrive with the privacy module.</p>
+</div>
+<form method="post" class="sentinel-form">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button type="submit" class="btn btn-primary">Continue</button>
+</form>
+</div></div>
+{% endblock %}

@@ -6,6 +6,7 @@ from core import views as core_views
 
 urlpatterns = [
     path("", include("core.urls")),
+    path("accounts/", include("accounts.urls")),
     # The admin lives on an unguessable path AND is blocked at the public Nginx;
     # it is reachable only through the localhost-only listener over the SSH tunnel (Phase 10).
     path(settings.ADMIN_URL, admin.site.urls),

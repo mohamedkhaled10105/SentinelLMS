@@ -51,6 +51,18 @@ docker compose -f compose.yaml -f compose.dev.yaml --profile test run --rm test
 
 ClamAV needs about 1.2 GB of RAM, so in development it only starts with `--profile scan`.
 
+## Accounts and sign-in
+
+Create an account (it starts without a password) and e-mail a single-use 30-minute activation
+link; in development the e-mail appears in Mailpit at <http://localhost:8025>:
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml exec web python manage.py invite_user S2026001 --email student@example.edu --name "Test Student"
+```
+
+The first sign-in then asks for two-step verification (scan the QR code with Google or Microsoft
+Authenticator) and the privacy notice. Five wrong passwords lock the account for 15 minutes.
+
 ## Database, encryption and audit log
 
 - 36 tables (proposal Section 3) with random UUID keys. National ID, phone and MFA secrets are

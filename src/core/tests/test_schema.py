@@ -68,7 +68,9 @@ def _app_tables() -> set[str]:
     with connection.cursor() as c:
         c.execute(
             "SELECT tablename FROM pg_tables WHERE schemaname = 'public' "
-            "AND tablename NOT LIKE 'django\\_%' AND tablename NOT LIKE 'auth\\_%'"
+            # Framework tables (Django itself, contrib.auth, django-axes) are not part of the 36.
+            "AND tablename NOT LIKE 'django\\_%' AND tablename NOT LIKE 'auth\\_%' "
+            "AND tablename NOT LIKE 'axes\\_%'"
         )
         return {r[0] for r in c.fetchall()}
 

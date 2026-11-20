@@ -1,0 +1,11 @@
+Hello {{ name }},
+
+Your SentinelLMS account was signed in from a device we haven't seen before.
+
+Device: {{ device }}
+IP address: {{ ip }}
+Time: {{ when }}
+
+If this wasn't you, change your password straight away and contact the IT helpdesk.
+
+SentinelLMS security

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Set up two-step verification · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+<h1 class="h4 mb-3">Set up two-step verification</h1>
+<p>Every SentinelLMS account is protected by a second step: a 6-digit code from an app on your phone.</p>
+<ol>
+  <li>Install a free authenticator app, for example <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong>.</li>
+  <li>In the app, choose <em>Add account</em> &rarr; <em>Scan a QR code</em>, and scan this code:</li>
+</ol>
+<div class="text-center my-3"><img src="{{ qr }}" alt="QR code for your authenticator app" width="220" height="220"></div>
+<details class="mb-3"><summary class="small">Can't scan? Enter this setup key instead</summary>
+  <code class="d-block mt-2 user-select-all text-break">{{ secret }}</code></details>
+<ol start="3"><li>Type the 6-digit code the app shows:</li></ol>
+<form method="post" class="sentinel-form">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button type="submit" class="btn btn-primary w-100">Turn on two-step verification</button>
+</form>
+</div></div>
+{% endblock %}

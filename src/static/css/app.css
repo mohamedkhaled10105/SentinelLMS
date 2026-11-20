@@ -1,3 +1,12 @@
 /* SentinelLMS styles: plain CSS, no inline styles anywhere (CSP style-src 'self'). */
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; }
+
+/* Forms rendered by Django (no per-widget classes needed) */
+.sentinel-form input:not([type="checkbox"]):not([type="hidden"]) {
+  display: block; width: 100%; padding: .375rem .75rem; font-size: 1rem;
+  border: var(--bs-border-width) solid var(--bs-border-color); border-radius: var(--bs-border-radius);
+  background-color: var(--bs-body-bg); color: var(--bs-body-color);
+}
+.sentinel-form input:focus { outline: 0; border-color: #86b7fe; box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25); }
+.sentinel-form input[type="checkbox"] { margin-right: .4rem; }

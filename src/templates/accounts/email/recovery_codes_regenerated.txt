@@ -1,0 +1,7 @@
+Hello {{ name }},
+
+New recovery codes were created for your SentinelLMS account at {{ when }} (IP {{ ip }}). Your old codes no longer work.
+
+If this wasn't you, change your password straight away and contact the IT helpdesk.
+
+SentinelLMS security

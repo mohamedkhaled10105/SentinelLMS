@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "csp",
+    "axes",  # brute-force lockout (proposal 5.2)
     # SentinelLMS apps (proposal Section 1.2)
     "core",
     "accounts",
@@ -81,11 +82,23 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Phase 2 (identity). Order matters: timeout first, then the first-login gate, then tracking.
+    "accounts.middleware.IdleTimeoutMiddleware",
+    "accounts.middleware.AccountSetupMiddleware",
+    "accounts.middleware.SessionTrackingMiddleware",
+    "axes.middleware.AxesMiddleware",  # last: turns a locked-out authenticate() into the lockout page
 ]
 
 ROOT_URLCONF = "sentinel.urls"
 WSGI_APPLICATION = "sentinel.wsgi.application"
 AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = [
+    "axes.backends.AxesStandaloneBackend",  # must be first: refuses locked-out credentials
+    "django.contrib.auth.backends.ModelBackend",
+]
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "core:home"
+LOGOUT_REDIRECT_URL = "accounts:login"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"  # domain models override with UUID PKs
 
 TEMPLATES = [
@@ -170,8 +183,48 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
-    # Breached-password (HIBP k-anonymity) and last-5 history validators: Phase 2.
+    {"NAME": "accounts.validators.PasswordHistoryValidator", "OPTIONS": {"history": 5}},
+    {"NAME": "accounts.validators.BreachedPasswordValidator"},
 ]
+# NIST SP 800-63B: no composition rules, no forced expiry; length + breached + history checks.
+PASSWORD_RESET_TIMEOUT = 30 * 60  # single-use reset link valid for 30 minutes (proposal 5.2)
+
+# Have I Been Pwned range API (k-anonymity: only the first 5 hex chars of the SHA-1 leave).
+SENTINEL_HIBP_ENABLED = env_bool("SENTINEL_HIBP_ENABLED", True)
+SENTINEL_HIBP_URL = "https://api.pwnedpasswords.com/range/"
+SENTINEL_HIBP_TIMEOUT = 3  # seconds; on error the check is skipped and logged (fail open)
+
+# --------------------------------------------------------------------------- brute force (django-axes)
+AXES_HANDLER = "axes.handlers.cache.AxesCacheHandler"  # counters in Redis, no extra DB writes
+AXES_CACHE = "default"
+AXES_FAILURE_LIMIT = 5
+AXES_COOLOFF_TIME = 0.25  # hours = 15 minutes; the helpdesk can unlock earlier (Phase 3)
+# The login form posts the university ID as "username" (authenticate(username=...)); without this
+# axes would look for "university_id" (USERNAME_FIELD), find nothing and never lock (caught by tests).
+AXES_USERNAME_FORM_FIELD = "username"
+AXES_LOCKOUT_PARAMETERS = ["username"]  # per account; per-IP throttling is separate (accounts.throttle)
+AXES_RESET_ON_SUCCESS = True
+AXES_CLIENT_IP_CALLABLE = "core.net.client_ip"  # same trusted-proxy rules as everything else
+AXES_LOCKOUT_CALLABLE = "accounts.views.lockout"
+AXES_ENABLE_ADMIN = False
+AXES_VERBOSE = False
+# axes.W006 warns when lockout ignores the IP, because lockouts keyed on cookies or User-Agent can be
+# dodged by rotating them. Ours is keyed on the account (cannot be rotated); per-IP limits are done by
+# accounts.throttle with a higher threshold, since a whole campus can share one NAT address and a
+# 5-strike IP lock would let one attacker lock everyone out.
+SILENCED_SYSTEM_CHECKS = ["axes.W006"]
+SENTINEL_IP_FAILURE_LIMIT = 20  # failed logins from one IP (any accounts) within the window below
+SENTINEL_IP_FAILURE_WINDOW = 15 * 60
+
+# --------------------------------------------------------------------------- MFA and sessions
+SENTINEL_MFA_ISSUER = "SentinelLMS"
+SENTINEL_MFA_PENDING_SECONDS = 300  # password accepted -> code must follow within 5 minutes
+SENTINEL_RECOVERY_CODES = 10
+SENTINEL_IDLE_MINUTES_DEFAULT = 60  # students; staff roles set 30 in roles.session_idle_minutes
+SENTINEL_DEVICE_COOKIE = "__Host-device"
+PRIVACY_NOTICE_VERSION = "2026-11"
+# Public base URL for links in e-mails sent outside a request (invitations).
+SENTINEL_PUBLIC_URL = env("SENTINEL_PUBLIC_URL", "https://localhost:8443")
 
 # --------------------------------------------------------------------------- HTTPS and headers
 # Nginx terminates TLS and always overwrites X-Forwarded-Proto, so trusting it is safe.

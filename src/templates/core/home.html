@@ -2,5 +2,10 @@
 {% block content %}
 <h1 class="h3">Welcome to {{ SITE_NAME }}</h1>
 <p class="lead">The secure learning management system for Simpsons University.</p>
-<p>Sign-in arrives in Phase 2.</p>
+{% if user.is_authenticated %}
+  <p>You are signed in as <strong>{{ user.university_id }}</strong>.</p>
+  <p><a href="{% url 'accounts:security' %}">Account security: sessions, password and two-step verification</a></p>
+{% else %}
+  <p><a class="btn btn-primary" href="{% url 'accounts:login' %}">Sign in</a></p>
+{% endif %}
 {% endblock %}

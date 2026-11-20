@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Your recovery codes · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+<h1 class="h4 mb-3">Your recovery codes</h1>
+<div class="alert alert-warning" role="alert"><strong>Save these now.</strong> They are shown only once. Each code lets you sign in once if you lose your phone.</div>
+<ul class="list-unstyled row row-cols-2 font-monospace fs-5">{% for c in codes %}<li class="col">{{ c }}</li>{% endfor %}</ul>
+<p class="small">Print them or store them in a password manager. Anyone who has them can pass the second step, so keep them private.</p>
+<a class="btn btn-primary" href="{% if first_time %}{% url 'accounts:privacy_consent' %}{% else %}{% url 'accounts:security' %}{% endif %}">I have saved my codes</a>
+</div></div>
+{% endblock %}

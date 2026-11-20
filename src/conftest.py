@@ -8,6 +8,16 @@ from django.db import connection
 from core.db import apply_database_privileges
 
 
+@pytest.fixture(autouse=True)
+def _clear_caches():
+    """Lockout counters, sessions and indexes live in the (in-memory) cache: isolate tests."""
+    from django.core.cache import caches
+
+    for alias in ("default", "sessions"):
+        caches[alias].clear()
+    yield
+
+
 @pytest.fixture(scope="session")
 def django_db_setup(django_db_setup, django_db_blocker):
     """After the test database is migrated, make sure the application roles exist (they do in

@@ -1,0 +1,7 @@
+Hello {{ name }},
+
+A recovery code was used to sign in to your SentinelLMS account at {{ when }} (IP {{ ip }}). You have {{ remaining }} code(s) left.
+
+If this wasn't you, change your password straight away and contact the IT helpdesk.
+
+SentinelLMS security

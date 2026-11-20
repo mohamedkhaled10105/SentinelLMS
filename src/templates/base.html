@@ -16,6 +16,17 @@
   <nav class="navbar navbar-expand bg-body-tertiary border-bottom" aria-label="Main">
     <div class="container">
       <a class="navbar-brand fw-semibold" href="{% url 'core:home' %}">{{ SITE_NAME }}</a>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        {% if user.is_authenticated %}
+          <a class="nav-link small" href="{% url 'accounts:security' %}">{{ user.name|default:user.university_id }}</a>
+          {# Sign-out is a POST with a CSRF token: a link or image elsewhere cannot log you out #}
+          <form method="post" action="{% url 'accounts:logout' %}" class="m-0">{% csrf_token %}
+            <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
+          </form>
+        {% else %}
+          <a class="btn btn-primary btn-sm" href="{% url 'accounts:login' %}">Sign in</a>
+        {% endif %}
+      </div>
     </div>
   </nav>
   {% if DEBUG_BANNER %}<div class="alert alert-warning rounded-0 mb-0 py-1 text-center small" role="status">Development build: not for real data</div>{% endif %}

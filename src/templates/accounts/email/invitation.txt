@@ -1,0 +1,11 @@
+Hello {{ name }},
+
+A SentinelLMS account has been created for you. Choose your password here:
+
+{{ link }}
+
+The link works once and expires in {{ minutes }} minutes. After choosing a password you will set up two-step verification with an authenticator app and read the privacy notice.
+
+If you did not expect this e-mail, ignore it.
+
+SentinelLMS

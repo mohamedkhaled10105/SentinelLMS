@@ -1,0 +1,7 @@
+Hello {{ name }},
+
+{% if reset %}Two-step verification on your SentinelLMS account was reset by the helpdesk at {{ when }}. You will set it up again at your next sign-in.{% else %}Two-step verification was set up on your SentinelLMS account at {{ when }} (IP {{ ip }}).{% endif %}
+
+If this wasn't you, change your password straight away and contact the IT helpdesk.
+
+SentinelLMS security
