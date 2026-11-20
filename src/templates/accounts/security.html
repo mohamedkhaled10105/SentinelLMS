@@ -5,7 +5,7 @@
 <h1 class="h4 mb-3">Account security</h1>
 <dl class="row small">
   <dt class="col-sm-5">University ID</dt><dd class="col-sm-7">{{ user.university_id }}</dd>
-  <dt class="col-sm-5">Previous sign-in</dt><dd class="col-sm-7">{{ previous_login|slice:":16"|default:"This is your first sign-in" }}</dd>
+  <dt class="col-sm-5">Previous sign-in</dt><dd class="col-sm-7">{% if previous_login %}{{ previous_login|date:"j M Y, H:i" }} UTC{% else %}This is your first sign-in{% endif %}</dd>
   <dt class="col-sm-5">Two-step verification</dt><dd class="col-sm-7">{% if mfa_enabled %}On{% else %}Off{% endif %} · {{ recovery_left }} recovery code(s) left</dd>
   <dt class="col-sm-5">Idle sign-out after</dt><dd class="col-sm-7">{{ idle_limit }} minutes</dd>
 </dl>
@@ -18,7 +18,7 @@
 <ul class="list-group mb-3">
 {% for s in sessions %}
   <li class="list-group-item small"><strong>{{ s.device }}</strong>{% if s.current %} <span class="badge text-bg-success">this device</span>{% endif %}<br>
-  IP {{ s.ip|default:"unknown" }} · signed in {{ s.created|slice:":16" }} UTC · last active {{ s.last_seen|slice:":16" }} UTC</li>
+  IP {{ s.ip|default:"unknown" }} · signed in {{ s.created|date:"j M Y, H:i" }} UTC · last active {{ s.last_seen|date:"j M Y, H:i" }} UTC</li>
 {% empty %}<li class="list-group-item small">No sessions recorded.</li>{% endfor %}
 </ul>
 <form method="post" action="{% url 'accounts:end_other_sessions' %}">{% csrf_token %}

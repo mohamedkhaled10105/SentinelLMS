@@ -365,3 +365,15 @@ def test_consent_is_recorded_in_the_audit_log():
     post(c, "/accounts/privacy/", {"accept": "on"})
     entry = AuditLog.objects.get(action="privacy.consent_given", actor_id=user.pk)
     assert entry.details["policy_version"] and entry.details["purpose"] == "core_lms"
+
+
+def test_security_page_shows_readable_utc_dates():
+    import re
+
+    user = make_user()
+    login(Client(), user, step_offset=0)
+    c = Client()
+    login(c, user, step_offset=1)  # second login, so "previous sign-in" has a value
+    html = get(c, "/accounts/security/").content.decode()
+    assert not re.search(r"\d{4}-\d{2}-\d{2}T\d{2}", html)  # no raw ISO timestamps
+    assert re.search(r"\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2} UTC", html)

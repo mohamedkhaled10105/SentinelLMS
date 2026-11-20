@@ -30,6 +30,16 @@ GENERIC_CODE_ERROR = "That code is not valid. Check your authenticator app and t
 THROTTLED_ERROR = "Too many wrong codes. Wait a little before trying again."
 
 
+def _when(value: str):
+    """ISO timestamp text -> aware datetime (None if empty or malformed)."""
+    from datetime import datetime
+
+    try:
+        return datetime.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
 def lockout(request, original_response=None, credentials=None) -> HttpResponse:
     """Shown for ANY username after 5 failures, so it reveals nothing about which IDs exist."""
     minutes = int(float(settings.AXES_COOLOFF_TIME) * 60)
@@ -213,9 +223,12 @@ def privacy_consent(request: HttpRequest) -> HttpResponse:
 @login_required
 @require_http_methods(["GET"])
 def security(request: HttpRequest) -> HttpResponse:
+    rows = sessions.active(request.user, request.session.session_key)
+    for row in rows:  # stored as ISO text in Redis; datetimes so the template can format them
+        row["created"], row["last_seen"] = _when(row["created"]), _when(row["last_seen"])
     context = {
-        "previous_login": request.session.get("previous_login", ""),
-        "sessions": sessions.active(request.user, request.session.session_key),
+        "previous_login": _when(request.session.get("previous_login", "")),
+        "sessions": rows,
         "mfa_enabled": request.user.mfa_enabled,
         "recovery_left": mfa.remaining_recovery_codes(request.user),
         "idle_limit": request.session.get("idle_limit"),
