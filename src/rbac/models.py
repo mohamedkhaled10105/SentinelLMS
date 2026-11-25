@@ -75,7 +75,7 @@ class ScopeType(models.TextChoices):
     DEPARTMENT = "department", "Department"
     PROGRAMME = "programme", "Programme"
     OFFERING = "offering", "Course offering"
-    STUDENT = "student", "Single student (e.g. advisee, own child)"
+    STUDENT = "student", "Single person (self or advisee)"
 
 
 class UserRole(BaseModel):

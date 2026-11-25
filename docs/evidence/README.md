@@ -19,3 +19,20 @@ test account and redact them), or a real personal e-mail address.
 | `06-mailpit-alerts.png` | Security e-mails captured by Mailpit in development: account invitations and automatic alerts for password changes and MFA enrolment. Alerts contain no codes, passwords or secrets. |
 | `07-used-reset-link.png` | A password link that was already used, or is older than 30 minutes, is rejected, so a leaked e-mail cannot be used to take over the account. |
 | `08-ci-green.png` | GitHub Actions CI for the Phase 2 commit: static analysis (Ruff, Bandit, Semgrep), dependency audit (pip-audit), 155 tests on PostgreSQL and container scanning (Trivy) all pass. |
+
+## phase3/ (roles and permissions, 25 Nov 2026)
+
+Taken automatically by `scripts/screenshots/shoot.py phase3` (headless browser, DEMO-* accounts
+from `manage.py seed_demo`), so they can be re-taken identically after any change.
+
+| File | Caption |
+|---|---|
+| `01-awareness-page.png` | Security-awareness page (phishing, passwords and MFA, student data, reporting) that every staff member must acknowledge before their roles activate. |
+| `02-my-roles-inactive.png` | A newly granted Lecturer role stays inactive until the security-awareness page has been read. |
+| `03-access-denied.png` | Default deny: a student opening the helpdesk console gets a generic "Access denied" page with a reference ID. |
+| `04-security-events.png` | Security console: refused requests appear as "Permission denied" events with account and IP, alongside logins from new devices and privileged role grants. |
+| `05-role-granted.png` | The System Administrator grants a Lecturer role scoped to one course offering, with a mandatory reason; every grant shows who granted it. |
+| `06-role-refused-out-of-scope.png` | Separation of duties and scope: the Head of Computer Science is refused when trying to assign a lecturer to an Accounting course. |
+| `07-helpdesk-identity-check.png` | Helpdesk console: account status only (no grades or content); resetting two-step verification requires a recorded identity check and a reason. |
+| `08-audit-log.png` | Hash-chained audit log (read-only): every login, lookup, role grant and refused action ("denied") with actor, IP and row hash. |
+| `09-ci-green.png` | *(taken by hand)* GitHub Actions CI for the Phase 3 commit: all four jobs pass. |

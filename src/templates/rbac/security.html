@@ -18,7 +18,7 @@
 <h2 class="h6 mt-4">Audit log (read-only, hash-chained)</h2>
 <table class="table table-sm small"><thead><tr><th>#</th><th>Time (UTC)</th><th>Action</th><th>Outcome</th><th>Actor</th><th>IP</th><th>Row hash</th></tr></thead><tbody>
 {% for a in log %}<tr><td>{{ a.id }}</td><td>{{ a.occurred_at|date:"j M H:i:s" }}</td><td>{{ a.action }}</td><td>{{ a.outcome }}</td>
-<td class="font-monospace">{{ a.actor_id|stringformat:"s"|slice:":8"|default:"—" }}</td><td>{{ a.ip_address|default:"—" }}</td><td class="font-monospace">{{ a.row_hash|slice:":12" }}…</td></tr>
+<td class="font-monospace">{% if a.actor_id %}{{ a.actor_id|stringformat:"s"|slice:":8" }}{% else %}system{% endif %}</td><td>{{ a.ip_address|default:"—" }}</td><td class="font-monospace">{{ a.row_hash|slice:":12" }}…</td></tr>
 {% endfor %}</tbody></table>
 {% endif %}
 </div></div>
