@@ -1,0 +1,7 @@
+Hello {{ name }},
+
+The privileged role "{{ role }}" was added to your SentinelLMS account at {{ when }}. Privileged roles are monitored and every action you take with them is recorded in the audit log.
+
+If you did not expect this, contact the Information Security Officer straight away.
+
+SentinelLMS security

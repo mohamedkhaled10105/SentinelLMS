@@ -215,7 +215,7 @@ def test_password_only_session_cannot_take_over_mfa_enrolled_elsewhere():
 # --------------------------------------------------------------------------- sessions
 def test_staff_are_signed_out_after_30_idle_minutes():
     user = make_user()
-    role = Role.objects.create(code="lecturer", name="Lecturer", requires_mfa=True, session_idle_minutes=30)
+    role = Role.objects.get(code="lecturer")  # seeded: staff idle timeout 30 minutes
     UserRole.objects.create(user=user, role=role)
     c = Client()
     login(c, user)

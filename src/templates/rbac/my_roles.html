@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}My roles · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-10">
+<h1 class="h4 mb-3">My roles</h1>
+<p class="small text-body-secondary">Each role applies only within its scope. Staff roles need two-step verification and the security-awareness page before they become active.</p>
+<table class="table table-sm align-middle">
+<thead><tr><th>Role</th><th>Scope</th><th>Granted</th><th>Expires</th><th>Status</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr><td>{{ r.grant.role.name }}</td><td>{{ r.grant.get_scope_type_display }}</td>
+<td>{{ r.grant.created_at|date:"j M Y" }}</td><td>{{ r.grant.expires_at|date:"j M Y"|default:"—" }}</td>
+<td>{% if r.active %}<span class="badge text-bg-success">{{ r.status }}</span>{% else %}<span class="badge text-bg-warning">{{ r.status }}</span>{% endif %}</td></tr>
+{% empty %}<tr><td colspan="5">You have no roles yet.</td></tr>{% endfor %}
+</tbody></table>
+{% if rows and not user.mfa_enabled %}<p><a href="{% url 'accounts:mfa_setup' %}">Set up two-step verification</a></p>{% endif %}
+</div></div>
+{% endblock %}

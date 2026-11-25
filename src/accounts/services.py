@@ -169,3 +169,31 @@ def reset_mfa(user: User, *, by=None, reason: str, request=None) -> None:
 
 def lock_for(minutes: float) -> timezone.datetime:
     return timezone.now() + timedelta(minutes=minutes)
+
+
+def lock_account(user: User, *, by=None, reason: str, request=None) -> None:
+    """Security Officer: lock an account until the helpdesk unlocks it, and end its sessions."""
+    User.objects.filter(pk=user.pk).update(locked_until=timezone.now() + timedelta(days=36500))
+    ended = sessions.end_sessions(user)
+    security_event(
+        SecurityEvent.Type.LOCKOUT, request, user=user, severity="warning", manual=True, reason=reason
+    )
+    audit.record(
+        "account.lock",
+        actor=by,
+        obj=user,
+        request=request,
+        details={"reason": reason, "sessions_ended": ended},
+    )
+
+
+def force_logout(user: User, *, by=None, reason: str, request=None) -> int:
+    ended = sessions.end_sessions(user)
+    audit.record(
+        "account.force_logout",
+        actor=by,
+        obj=user,
+        request=request,
+        details={"reason": reason, "sessions_ended": ended},
+    )
+    return ended

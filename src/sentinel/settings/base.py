@@ -86,6 +86,7 @@ MIDDLEWARE = [
     "accounts.middleware.IdleTimeoutMiddleware",
     "accounts.middleware.AccountSetupMiddleware",
     "accounts.middleware.SessionTrackingMiddleware",
+    "rbac.middleware.DenialLoggingMiddleware",  # records refusals after the request rollback
     "axes.middleware.AxesMiddleware",  # last: turns a locked-out authenticate() into the lockout page
 ]
 
@@ -114,6 +115,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.sentinel",
+                "rbac.context_processors.nav",
             ],
         },
     }
@@ -223,6 +225,7 @@ SENTINEL_RECOVERY_CODES = 10
 SENTINEL_IDLE_MINUTES_DEFAULT = 60  # students; staff roles set 30 in roles.session_idle_minutes
 SENTINEL_DEVICE_COOKIE = "__Host-device"
 PRIVACY_NOTICE_VERSION = "2026-11"
+SECURITY_AWARENESS_VERSION = "2026-11"  # staff roles stay inactive until this is acknowledged
 # Public base URL for links in e-mails sent outside a request (invitations).
 SENTINEL_PUBLIC_URL = env("SENTINEL_PUBLIC_URL", "https://localhost:8443")
 

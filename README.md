@@ -63,6 +63,18 @@ docker compose -f compose.yaml -f compose.dev.yaml exec web python manage.py inv
 The first sign-in then asks for two-step verification (scan the QR code with Google or Microsoft
 Authenticator) and the privacy notice. Five wrong passwords lock the account for 15 minutes.
 
+## Roles and permissions
+
+The 15 roles of the proposal (Section 2) are seeded by a migration from `src/rbac/catalogue.py`.
+Create the first System Administrator from the command line (nobody exists yet to grant it):
+
+```bash
+docker compose -f compose.yaml -f compose.dev.yaml exec web python manage.py grant_role S2026001 sysadmin --reason "First administrator"
+```
+
+They must sign in with MFA and read the security-awareness page (`/access/awareness/`) before the
+role becomes active. All other roles are granted on `/access/roles/`, under separation-of-duties rules.
+
 ## Database, encryption and audit log
 
 - 36 tables (proposal Section 3) with random UUID keys. National ID, phone and MFA secrets are

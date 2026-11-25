@@ -109,13 +109,13 @@ def test_scoped_role_needs_a_scope_and_global_role_must_not_have_one():
 
 def test_only_one_live_grant_per_role_and_scope():
     u = factories.user()
-    role = Role.objects.create(code="registrar", name="Registrar")
+    role = Role.objects.get(code="registrar")  # seeded by rbac 0002
     UserRole.objects.create(user=u, role=role)
     rejected(lambda: UserRole.objects.create(user=u, role=role))  # global: NULL scope_id treated as equal
 
 
 def test_privileged_role_must_require_mfa():
-    rejected(lambda: Role.objects.create(code="sysadmin", name="System Administrator", is_privileged=True))
+    rejected(lambda: Role.objects.create(code="x_admin", name="Unsafe admin", is_privileged=True))
 
 
 def test_upload_size_and_hash_format_enforced():

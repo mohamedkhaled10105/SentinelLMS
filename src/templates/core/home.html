@@ -4,7 +4,17 @@
 <p class="lead">The secure learning management system for Simpsons University.</p>
 {% if user.is_authenticated %}
   <p>You are signed in as <strong>{{ user.university_id }}</strong>.</p>
-  <p><a href="{% url 'accounts:security' %}">Account security: sessions, password and two-step verification</a></p>
+  {% if NAV.awareness_pending %}
+  <div class="alert alert-warning" role="alert">You have staff roles that are not active yet.
+    <a href="{% url 'rbac:awareness' %}">Read the security-awareness page</a> to activate them.</div>
+  {% endif %}
+  <ul>
+    <li><a href="{% url 'accounts:security' %}">Account security: sessions, password and two-step verification</a></li>
+    <li><a href="{% url 'rbac:my_roles' %}">My roles</a></li>
+    {% if NAV.roles %}<li><a href="{% url 'rbac:roles' %}">Role assignments</a></li>{% endif %}
+    {% if NAV.helpdesk %}<li><a href="{% url 'rbac:helpdesk' %}">Helpdesk console</a></li>{% endif %}
+    {% if NAV.security %}<li><a href="{% url 'rbac:security' %}">Security console: events and audit log</a></li>{% endif %}
+  </ul>
 {% else %}
   <p><a class="btn btn-primary" href="{% url 'accounts:login' %}">Sign in</a></p>
 {% endif %}

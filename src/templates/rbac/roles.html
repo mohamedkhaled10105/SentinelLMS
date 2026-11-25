@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Role assignments · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-10">
+<h1 class="h4 mb-3">Role assignments</h1>
+<p class="small text-body-secondary">Every grant and revocation is recorded in the audit log. You cannot grant or revoke your own roles.</p>
+<div class="card mb-4"><div class="card-body">
+<h2 class="h6">Grant a role</h2>
+<form method="post" action="{% url 'rbac:grant' %}" class="sentinel-form">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button type="submit" class="btn btn-primary">Grant role</button>
+</form></div></div>
+<h2 class="h6">Current grants</h2>
+<table class="table table-sm align-middle small">
+<thead><tr><th>Person</th><th>Role</th><th>Scope</th><th>Granted by</th><th>Expires</th><th></th></tr></thead>
+<tbody>
+{% for g in grants %}
+<tr><td>{{ g.user.university_id }}</td><td>{{ g.role.name }}</td><td>{{ g.get_scope_type_display }}</td>
+<td>{{ g.granted_by.university_id|default:"system" }}</td><td>{{ g.expires_at|date:"j M Y"|default:"—" }}</td>
+<td><form method="post" action="{% url 'rbac:revoke' g.pk %}" class="d-flex gap-1 m-0">{% csrf_token %}
+  <input name="reason" required maxlength="500" placeholder="Reason" class="form-control form-control-sm">
+  <button class="btn btn-outline-danger btn-sm" type="submit">Revoke</button></form></td></tr>
+{% empty %}<tr><td colspan="6">No grants to show.</td></tr>{% endfor %}
+</tbody></table>
+</div></div>
+{% endblock %}

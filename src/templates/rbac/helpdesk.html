@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Helpdesk console · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h4 mb-3">Helpdesk console</h1>
+<p class="small text-body-secondary">The helpdesk can unlock accounts, send reset links and reset two-step verification. It cannot see passwords, course content or grades. Every action is audited and the account owner is e-mailed.</p>
+<form method="get" class="row g-2 mb-4 sentinel-form">
+  <div class="col-auto"><label class="form-label" for="id_university_id">University ID</label>{{ lookup.university_id }}</div>
+  <div class="col-auto align-self-end"><button class="btn btn-primary" type="submit">Look up</button></div>
+</form>
+{% if target %}
+<div class="card mb-3"><div class="card-body small">
+  <h2 class="h6">{{ target.name }} ({{ target.university_id }})</h2>
+  <p class="mb-1">Account: {% if target.is_active %}active{% else %}deactivated{% endif %} · {% if locked %}<strong>locked</strong> until {{ target.locked_until|date:"j M Y, H:i" }} UTC{% else %}not locked{% endif %} · failed sign-ins: {{ target.failed_logins }}</p>
+  <p class="mb-0">Two-step verification: {% if target.mfa_enabled %}on{% else %}not set up{% endif %} · password: {% if target.has_usable_password %}set{% else %}not set (invitation pending){% endif %}</p>
+</div></div>
+<form method="post" class="sentinel-form">{% csrf_token %}
+  {% with form=action_form %}{% include "accounts/_form.html" %}{% endwith %}
+  <button type="submit" class="btn btn-primary">Carry out action</button>
+</form>
+{% endif %}
+</div></div>
+{% endblock %}

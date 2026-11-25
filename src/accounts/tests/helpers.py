@@ -32,6 +32,7 @@ def make_user(*, mfa_device=True, consent=True, password=PW, **extra) -> User:
     if mfa_device:
         MFADevice.objects.create(user=user, name="app", secret=mfa.new_secret(), confirmed=True)
         User.objects.filter(pk=user.pk).update(mfa_enabled=True)
+        user.mfa_enabled = True  # keep the returned object in step with the database
     if consent:
         Consent.objects.create(
             user=user,

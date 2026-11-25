@@ -74,16 +74,22 @@ class User(AbstractBaseUser, BaseModel):
             kwargs["update_fields"] = {*update_fields, "national_id_hash"}
         super().save(*args, **kwargs)
 
-    # Role-based access arrives in Phase 3 (rbac app). Until then nobody is Django-admin staff.
+    # Django admin (reachable only through the SSH tunnel, proposal 5.2): System Administrators
+    # with an active grant, and only for the organisation structure. Academic records are never
+    # registered in the admin, so "admins cannot see academic records" (proposal 2.1) holds there too.
+    ADMIN_APPS = frozenset({"organisation"})
+
     @property
     def is_staff(self) -> bool:
-        return False
+        from rbac.access import INSTITUTION, has_perm
+
+        return has_perm(self, "org.manage", INSTITUTION)
 
     def has_perm(self, perm, obj=None) -> bool:
-        return False
+        return self.is_staff and perm.split(".", 1)[0] in self.ADMIN_APPS
 
     def has_module_perms(self, app_label) -> bool:
-        return False
+        return self.is_staff and app_label in self.ADMIN_APPS
 
 
 class MFADevice(TimestampMixin, ThrottlingMixin, Device, BaseModel):

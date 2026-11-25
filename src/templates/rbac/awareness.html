@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Security awareness for staff · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<h1 class="h4 mb-3">Security awareness for staff</h1>
+<div class="border rounded p-3 mb-3">
+<h2 class="h6">1. Phishing</h2>
+<p class="small">SentinelLMS will never ask for your password or a two-step code by e-mail, phone or chat. Always check that the address bar shows the real SentinelLMS address before signing in. If an e-mail creates urgency ("your account will be closed"), stop and check with the IT helpdesk.</p>
+<h2 class="h6">2. Passwords and two-step verification</h2>
+<p class="small">Use a long passphrase that you use nowhere else, ideally stored in a password manager. Never share your codes or recovery codes. If you lose your phone, contact the helpdesk, who will check your identity before resetting it.</p>
+<h2 class="h6">3. Student data</h2>
+<p class="small">Grades, submissions and personal details are protected by law (Egypt PDPL 151/2020, UK GDPR, FERPA). Only access records you need for your job, never download or forward them to personal accounts, and lock your screen when you step away. Everything you do with a staff role is recorded in a tamper-evident audit log.</p>
+<h2 class="h6">4. Report it</h2>
+<p class="small mb-0">If something looks wrong (a sign-in alert you don't recognise, a suspicious e-mail, data you shouldn't see), report it straight away through <a href="{% url 'core:security_report' %}">Report a security issue</a>. Reporting quickly is always the right decision.</p>
+</div>
+{% if done %}
+<div class="alert alert-success" role="status">You have already acknowledged this guidance.</div>
+{% else %}
+<form method="post" class="sentinel-form">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button type="submit" class="btn btn-primary">Acknowledge and activate my staff roles</button>
+</form>
+{% endif %}
+</div></div>
+{% endblock %}

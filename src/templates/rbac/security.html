@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Security console · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-11">
+<h1 class="h4 mb-3">Security console</h1>
+<div class="card mb-4"><div class="card-body">
+<h2 class="h6">Lock an account or end its sessions</h2>
+<form method="post" action="{% url 'rbac:security_action' %}" class="sentinel-form">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button type="submit" class="btn btn-danger">Apply</button>
+</form></div></div>
+<h2 class="h6">Latest security events</h2>
+<table class="table table-sm small"><thead><tr><th>Time (UTC)</th><th>Event</th><th>Severity</th><th>Account</th><th>IP</th></tr></thead><tbody>
+{% for e in events %}<tr><td>{{ e.occurred_at|date:"j M H:i:s" }}</td><td>{{ e.get_event_type_display }}</td><td>{{ e.severity }}</td>
+<td>{{ e.user.university_id|default:e.username_attempted|default:"—" }}</td><td>{{ e.ip_address|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="5">No events.</td></tr>{% endfor %}</tbody></table>
+{% if log %}
+<h2 class="h6 mt-4">Audit log (read-only, hash-chained)</h2>
+<table class="table table-sm small"><thead><tr><th>#</th><th>Time (UTC)</th><th>Action</th><th>Outcome</th><th>Actor</th><th>IP</th><th>Row hash</th></tr></thead><tbody>
+{% for a in log %}<tr><td>{{ a.id }}</td><td>{{ a.occurred_at|date:"j M H:i:s" }}</td><td>{{ a.action }}</td><td>{{ a.outcome }}</td>
+<td class="font-monospace">{{ a.actor_id|stringformat:"s"|slice:":8"|default:"—" }}</td><td>{{ a.ip_address|default:"—" }}</td><td class="font-monospace">{{ a.row_hash|slice:":12" }}…</td></tr>
+{% endfor %}</tbody></table>
+{% endif %}
+</div></div>
+{% endblock %}
