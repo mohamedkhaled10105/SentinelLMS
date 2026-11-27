@@ -15,6 +15,7 @@ ALERTS = {
     "recovery_code_used": "A SentinelLMS recovery code was used",
     "sessions_ended": "Other SentinelLMS sessions were signed out",
     "role_granted": "A privileged SentinelLMS role was added to your account",
+    "malware_detected": "SentinelLMS blocked an infected upload",
 }
 
 

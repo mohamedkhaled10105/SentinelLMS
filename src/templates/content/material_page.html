@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% load content_tags %}
+{% block title %}{{ material.title }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="{% url 'courses:mine' %}">My courses</a></li><li class="breadcrumb-item"><a href="{% url 'courses:detail' offering.pk %}">{{ offering.course.code }}</a></li><li class="breadcrumb-item active" aria-current="page">{{ material.title }}</li></ol></nav>
+<h1 class="h3">{{ material.title }}</h1>
+{# nh3 allow-list cleaning on save and again on display (content.templatetags.content_tags) #}
+<article class="border rounded p-3">{{ material.body|sanitised }}</article>
+{% endblock %}

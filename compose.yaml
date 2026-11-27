@@ -70,6 +70,7 @@ volumes:
   pgdata:
   redisdata:
   filestore:   # on the LUKS-encrypted data disk in the VM (Phase 12)
+  clamdb:      # ClamAV signature database
 
 services:
   # ------------------------------------------------------------------ edge
@@ -199,11 +200,18 @@ services:
     secrets: [django_secret_key, db_migrate_password, redis_password, fernet_keys, blind_index_key]
     tmpfs: [/tmp]
 
-  # Malware scanning for uploads (Phase 5). ~1.2 GB RAM: in development start it with --profile scan.
+  # Malware scanning for uploads (Phase 5): Celery streams each new upload to clamd on TCP 3310
+  # (app network only, nothing published). ~1.2 GB RAM. Always on in production; in development
+  # it is opt-in (--profile scan, see compose.dev.yaml).
   clamav:
     image: clamav/clamav:${CLAMAV_IMAGE_TAG:-stable}
-    profiles: ["scan"]
     networks: [app]
+    environment:
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"   # reload signatures in place: no second copy in RAM
+      CLAMD_CONF_StreamMaxLength: "26M"          # just above the 25 MB upload limit
+      FRESHCLAM_CONF_TestDatabases: "no"         # no extra full load during updates (3 GB VM)
+    volumes:
+      - clamdb:/var/lib/clamav                   # keep downloaded signatures across restarts
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
     mem_limit: 1536m

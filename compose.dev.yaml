@@ -84,6 +84,10 @@ services:
       # Development hba additionally lets the postgres superuser in from the data network (test runner only).
       - ./docker/postgres/pg_hba.dev.conf:/etc/postgresql/pg_hba.conf:ro
 
+  # ClamAV needs ~1.2 GB: opt-in on the 3 GB Docker Desktop (`--profile scan`).
+  clamav:
+    profiles: ["scan"]
+
   mailpit:
     image: axllent/mailpit:${MAILPIT_IMAGE_TAG:-latest}
     user: "65534:65534"   # nobody: the image defaults to root

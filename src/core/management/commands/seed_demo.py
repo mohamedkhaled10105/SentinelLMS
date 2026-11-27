@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import secrets
+from datetime import timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -21,7 +22,10 @@ from django.utils import timezone
 
 from accounts.mfa import new_secret
 from accounts.models import MFADevice, RecoveryCode, User
+from content.models import CourseModule, Material
+from content.sanitise import clean_html
 from courses.models import Course, CourseOffering, Enrolment
+from courses.services import sync_course_staff
 from organisation.models import AcademicTerm, Department, Faculty, Programme
 from privacy.models import Consent
 from rbac import catalogue
@@ -59,6 +63,7 @@ class Command(BaseCommand):
         with transaction.atomic():
             offerings = self._organisation()
             creds = [self._account(row, offerings) for row in ACCOUNTS]
+            self._content(offerings["KH6000CMD"])
         self.stdout.write(
             json.dumps(
                 {"accounts": creds, "offerings": {k: str(v.pk) for k, v in offerings.items()}}, indent=2
@@ -90,6 +95,10 @@ class Command(BaseCommand):
             "KH5000CMD": (cs, "Computer Networks"),
             "AC1000": (acc, "Principles of Accounting"),
         }
+        # Back to the baseline: drop draft courses proposed during earlier demo/screenshot runs.
+        Course.objects.filter(status=Course.Status.DRAFT, offerings__isnull=True).exclude(
+            code__in=courses
+        ).delete()
         offerings = {}
         for code, (dept, title) in courses.items():
             course, _ = Course.objects.get_or_create(
@@ -97,6 +106,44 @@ class Command(BaseCommand):
             )
             offerings[code], _ = CourseOffering.objects.get_or_create(course=course, term=term, section="A")
         return offerings
+
+    # ------------------------------------------------------------------ course content
+    @staticmethod
+    def _content(offering) -> None:
+        # Back to the baseline: remove modules (and their files) added by earlier demo/screenshot runs.
+        from content.services import delete_module
+
+        for extra in CourseModule.objects.filter(offering=offering, position__gt=1):
+            delete_module(actor=None, module=extra)
+        week1, _ = CourseModule.objects.get_or_create(
+            offering=offering, position=0, defaults={"title": "Week 1: Threat modelling"}
+        )
+        Material.objects.get_or_create(
+            module=week1,
+            title="Introduction to STRIDE",
+            defaults={
+                "type": Material.Type.PAGE,
+                "body": clean_html(
+                    "<h2>STRIDE</h2><p>Spoofing, Tampering, Repudiation, Information disclosure, "
+                    "Denial of service and Elevation of privilege.</p><ul><li>Draw the data flow</li>"
+                    "<li>Mark the trust boundaries</li><li>Apply STRIDE to each element</li></ul>"
+                ),
+            },
+        )
+        Material.objects.get_or_create(
+            module=week1,
+            title="OWASP Threat Modeling Cheat Sheet",
+            defaults={
+                "type": Material.Type.LINK,
+                "url": "https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html",
+                "position": 1,
+            },
+        )
+        CourseModule.objects.get_or_create(
+            offering=offering,
+            position=1,
+            defaults={"title": "Week 12: Exam revision", "release_at": timezone.now() + timedelta(days=30)},
+        )
 
     # ------------------------------------------------------------------ accounts
     def _account(self, row, offerings) -> dict:
@@ -150,6 +197,7 @@ class Command(BaseCommand):
             revoked_at__isnull=True,
         ).exists():
             grant_role(actor=None, user=user, role_code=role, scope=scope, reason="[seed_demo] demo account")
+        sync_course_staff(user)
         if uid in ENROL:
             Enrolment.objects.get_or_create(offering=offerings[ENROL[uid]], student=user)
         return {"university_id": uid, "name": name, "role": role, "password": password, "totp_secret": secret}

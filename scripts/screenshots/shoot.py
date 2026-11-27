@@ -190,7 +190,160 @@ def phase3(s: Shooter):
     s.shot(p, "08-audit-log", clip_selector="h2:has-text('Audit log') + table", max_height=620)
 
 
-PHASES = {"phase3": phase3}
+def _course_url(code: str) -> str:
+    return f"{BASE}/courses/{OFFERINGS[code]}/"
+
+
+def _add_module(p, title: str):
+    p.goto(_course_url("KH6000CMD"))
+    p.click("text=Add module")
+    p.fill("#id_title", title)
+    p.click("form.sentinel-form button[type=submit]")
+    p.wait_for_load_state("networkidle")
+
+
+def _add_material(p, module_title: str, **fields):
+    p.goto(_course_url("KH6000CMD"))
+    p.locator("section.card", has_text=module_title).get_by_role("link", name="Add material").click()
+    p.select_option("#id_type", fields["type"])
+    p.fill("#id_title", fields["title"])
+    if "body" in fields:
+        p.fill("#id_body", fields["body"])
+    if "file" in fields:
+        name, data, mime = fields["file"]
+        p.set_input_files("#id_upload", files=[{"name": name, "mimeType": mime, "buffer": data}])
+
+
+def phase4(s: Shooter):
+    # 01 + 02: a student sees only their own courses, and not the module that is not released yet
+    st = s.session("DEMO-STU1")
+    st.goto(f"{BASE}/courses/")
+    s.shot(st, "01-my-courses-student")
+    st.goto(_course_url("KH6000CMD"))
+    s.shot(st, "02-course-student-view")
+
+    # 03: the lecturer sees the hidden module with its release date, and the editing controls
+    lect = s.session("DEMO-LECT")
+    _add_module(lect, "Secure coding workshop")
+    lect.goto(_course_url("KH6000CMD"))
+    s.shot(lect, "03-course-lecturer-view")
+
+    # 04 + 05: a stored-XSS attempt in a text page is stopped by the WAF (ModSecurity CRS) before it
+    # reaches Django; anything subtler that got past would still be removed by the nh3 allow-list
+    # (proven by the automated tests).
+    _add_material(
+        lect,
+        "Secure coding workshop",
+        type="page",
+        title="Input validation",
+        body='<p onmouseover="alert(1)">Validate on the server.</p><script>alert(document.cookie)</script>'
+        '<img src=x onerror="alert(2)"><a href="javascript:alert(3)">click me</a>',
+    )
+    s.shot(lect, "04-xss-attempt-input")
+    lect.click("form.sentinel-form button[type=submit]")
+    lect.wait_for_load_state("networkidle")
+    s.shot(lect, "05-xss-attempt-blocked-by-waf", full_page=False)
+
+    # 06 + 07: the Head of Department proposes a course; only the Dean can approve it
+    code = f"KH6{int(time.time()) % 900 + 100}CMD"
+    hod = s.session("DEMO-HOD")
+    hod.goto(f"{BASE}/courses/admin/")
+    hod.select_option("#id_department", index=1)  # the only department in this HoD's scope
+    hod.fill("#id_code", code)
+    hod.fill("#id_title", "Secure Software Development")
+    hod.click("form:has(input[value=propose]) button[type=submit]")
+    hod.wait_for_load_state("networkidle")
+    s.shot(hod, "06-course-proposed-by-hod")
+    dean = s.session("DEMO-DEAN")
+    dean.goto(f"{BASE}/courses/admin/")
+    s.shot(dean, "07-course-approval-dean")
+
+    # 08: the Registrar manages enrolments (every change is audited)
+    reg = s.session("DEMO-REG")
+    reg.goto(_course_url("KH6000CMD") + "enrolments/")
+    s.shot(reg, "08-enrolments-registrar")
+
+
+PDF_SAMPLE = b"%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n"
+EXE_SAMPLE = (
+    b"MZ\x90\x00\x03" + b"\x00" * 59 + b"\x80\x00\x00\x00" + b"\x00" * 64 + b"PE\x00\x00L\x01" + b"\x00" * 64
+)
+EICAR_SAMPLE = rb"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
+
+
+def _wait_for_scan(p, title: str, timeout_s: int = 90):
+    for _ in range(timeout_s // 3):
+        p.goto(_course_url("KH6000CMD"))
+        row = p.locator("li", has_text=title)
+        if row.count() and "Waiting for malware scan" not in row.first.inner_text():
+            return
+        time.sleep(3)
+    raise RuntimeError(f"scan of {title!r} did not finish")
+
+
+def phase5(s: Shooter):
+    lect = s.session("DEMO-LECT")
+    _add_module(lect, "Malware analysis lab")
+
+    # 01 + 02: a Windows program renamed to .pdf is refused by its content
+    _add_material(
+        lect,
+        "Malware analysis lab",
+        type="file",
+        title="Lecture notes",
+        file=("notes.pdf", EXE_SAMPLE, "application/pdf"),
+    )
+    s.shot(lect, "01-upload-form")
+    lect.click("form.sentinel-form button[type=submit]")
+    lect.wait_for_load_state("networkidle")
+    s.shot(lect, "02-renamed-exe-refused")
+
+    # 03: a real PDF is scanned by ClamAV and released
+    _add_material(
+        lect,
+        "Malware analysis lab",
+        type="file",
+        title="Lab sheet",
+        file=("lab-sheet.pdf", PDF_SAMPLE, "application/pdf"),
+    )
+    lect.click("form.sentinel-form button[type=submit]")
+    lect.wait_for_load_state("networkidle")
+    _wait_for_scan(lect, "Lab sheet")
+
+    # 04: the EICAR test virus is detected, deleted and never downloadable
+    _add_material(
+        lect,
+        "Malware analysis lab",
+        type="file",
+        title="Sample malware",
+        file=("eicar.txt", EICAR_SAMPLE, "text/plain"),
+    )
+    lect.click("form.sentinel-form button[type=submit]")
+    lect.wait_for_load_state("networkidle")
+    _wait_for_scan(lect, "Sample malware")
+    lect.locator("section.card", has_text="Malware analysis lab").scroll_into_view_if_needed()
+    s.shot(lect, "03-scan-results", clip_selector="section.card:has-text('Malware analysis lab')")
+
+    # 05: the student downloads the clean file (attachment, never rendered inline)
+    st = s.session("DEMO-STU1")
+    st.goto(_course_url("KH6000CMD"))
+    with st.expect_download() as dl:
+        st.click("text=Lab sheet")
+    print("download:", dl.value.suggested_filename)
+
+    # 04 + 05: the Security Officer sees the critical event; the alert e-mail reached Mailpit
+    sec = s.session("DEMO-SECOFF")
+    sec.goto(f"{BASE}/access/security/")
+    s.shot(sec, "04-malware-security-event", clip_selector="table", max_height=420)
+    sec.goto("http://mailpit:8025/")
+    sec.wait_for_load_state("networkidle")
+    sec.locator("text=SentinelLMS blocked an infected upload").first.click()
+    sec.wait_for_load_state("networkidle")
+    time.sleep(1)
+    s.shot(sec, "05-malware-alert-email", full_page=False)
+
+
+PHASES = {"phase3": phase3, "phase4": phase4, "phase5": phase5}
 
 if __name__ == "__main__":
     phase = sys.argv[1]

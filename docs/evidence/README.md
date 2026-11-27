@@ -36,3 +36,30 @@ from `manage.py seed_demo`), so they can be re-taken identically after any chang
 | `07-helpdesk-identity-check.png` | Helpdesk console: account status only (no grades or content); resetting two-step verification requires a recorded identity check and a reason. |
 | `08-audit-log.png` | Hash-chained audit log (read-only): every login, lookup, role grant and refused action ("denied") with actor, IP and row hash. |
 | `09-ci-green.png` | *(taken by hand)* GitHub Actions CI for the Phase 3 commit: all four jobs pass. |
+
+## phase4/ (courses and content, 28 Nov 2026)
+
+Taken automatically by `scripts/screenshots/shoot.py phase4`.
+
+| File | Caption |
+|---|---|
+| `01-my-courses-student.png` | A student's *My courses* lists only the offerings they are enrolled in (scoped RBAC). |
+| `02-course-student-view.png` | The student's view of KH6000CMD: read-only, and the "Week 12: Exam revision" module is absent because its release date has not arrived (enforced on the server). |
+| `03-course-lecturer-view.png` | The Lecturer's view of the same course: editing controls, the class list, and the unreleased module marked "Hidden from students until ...". |
+| `04-xss-attempt-input.png` | A stored-XSS attempt typed into a course text page (script tag, event handlers, `javascript:` link). |
+| `05-xss-attempt-blocked-by-waf.png` | The ModSecurity CRS web application firewall blocks the submission before it reaches Django, with a reference ID for the helpdesk. Anything subtler would still be removed by the nh3 allow-list on save and on display (automated tests). |
+| `06-course-proposed-by-hod.png` | The Head of Department proposes a new course; it stays a draft "Waiting for the Dean" (separation of duties). |
+| `07-course-approval-dean.png` | The Dean of the faculty sees the draft with an Approve button; nobody else can approve it. |
+| `08-enrolments-registrar.png` | The Registrar manages enrolments; withdrawing a student requires a reason, and every change is written to the audit log. |
+
+## phase5/ (secure uploads and malware scanning, 28 Nov 2026)
+
+Taken automatically by `scripts/screenshots/shoot.py phase5` against the real ClamAV container.
+
+| File | Caption |
+|---|---|
+| `01-upload-form.png` | Upload form: allowed types, 25 MB limit, and the warning that every file is checked by content and scanned before release. |
+| `02-renamed-exe-refused.png` | A Windows program renamed `notes.pdf` is refused: the type is read from the file's bytes (libmagic detects `application/x-dosexec`), not from its name. |
+| `03-scan-results.png` | ClamAV results: the PDF is "Scanned: clean" and downloadable; the EICAR test virus is "Blocked: malware detected", deleted from quarantine and cannot be downloaded. |
+| `04-malware-security-event.png` | Security console: "Malware detected in upload" recorded as a critical security event against the uploading account. |
+| `05-malware-alert-email.png` | The automatic alert e-mail to the Information Security Officer (captured by Mailpit in development): signature, uploader and SHA-256, with no file content. |

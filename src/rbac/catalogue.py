@@ -42,6 +42,7 @@ PERMISSIONS: dict[str, str] = {
     "qa.read_specs": "Read course specifications and briefs",
     "qa.read_anonymised_results": "Read anonymised results",
     # courses
+    "course.propose": "Propose new courses (as drafts) in a department",
     "course.approve": "Approve new courses",
     "offering.create": "Create course offerings",
     "offering.read": "Read course offerings",
@@ -185,6 +186,7 @@ ROLES: tuple[RoleDef, ...] = (
         "Head of Department",
         (DEPARTMENT, PROGRAMME),
         (
+            "course.propose",
             "offering.create",
             "offering.read",
             "role.assign_dept_staff",

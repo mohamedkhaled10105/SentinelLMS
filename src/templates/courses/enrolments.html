@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Enrolments · {{ offering.course.code }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="{% url 'courses:mine' %}">My courses</a></li><li class="breadcrumb-item"><a href="{% url 'courses:detail' offering.pk %}">{{ offering.course.code }}</a></li><li class="breadcrumb-item active" aria-current="page">Enrolments</li></ol></nav>
+<h1 class="h3">Enrolments: {{ offering.course.code }} {{ offering.term.code }} {{ offering.section }}</h1>
+{% if can_manage %}
+<form method="post" class="sentinel-form row g-2 align-items-end mb-4">{% csrf_token %}
+  <div class="col-sm-6">{% include "accounts/_form.html" with form=form %}</div>
+  <div class="col-sm-3 mb-3"><button class="btn btn-primary" type="submit">Enrol student</button></div>
+</form>
+{% endif %}
+<table class="table table-sm align-middle">
+  <thead><tr><th>University ID</th><th>Name</th><th>Status</th>{% if can_manage %}<th>Withdraw (reason required)</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for e in rows %}
+    <tr><td>{{ e.student.university_id }}</td><td>{{ e.student.name }}</td><td>{{ e.get_status_display }}</td>
+    {% if can_manage %}<td>{% if e.status == "enrolled" %}<form method="post" action="{% url 'courses:withdraw' e.pk %}" class="d-flex gap-1 m-0 sentinel-form">{% csrf_token %}<input name="reason" maxlength="500" required aria-label="Reason for withdrawing {{ e.student.university_id }}" placeholder="Reason"><button class="btn btn-outline-danger btn-sm" type="submit">Withdraw</button></form>{% endif %}</td>{% endif %}</tr>
+  {% empty %}
+    <tr><td colspan="4" class="text-body-secondary">No students enrolled.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

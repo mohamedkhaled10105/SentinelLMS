@@ -29,6 +29,10 @@ def nav(request):
             "helpdesk": access.has_perm(user, "account.unlock", access.INSTITUTION),
             "security": access.has_perm(user, "security_event.read", access.INSTITUTION),
             "admin": user.is_staff,
+            "courses": access.has_any(user, "offering.read"),
+            "course_admin": any(
+                access.has_any(user, p) for p in ("course.propose", "course.approve", "offering.create")
+            ),
             "awareness_pending": has_staff_grant and not access.awareness_acknowledged(user),
         }
     }

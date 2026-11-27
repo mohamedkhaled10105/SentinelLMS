@@ -7,7 +7,7 @@ admin lockdown.
 ## Design summary
 
 - **Single source of truth:** `src/rbac/catalogue.py` encodes Section 2.2 (role catalogue) and
-  2.4 (permission matrix): 15 roles, 64 permissions, 139 role-permission links, copied into the
+  2.4 (permission matrix): 15 roles, 62 permissions, 139 role-permission links, copied into the
   database by migration `rbac/0002` and the `sync_rbac` command.
 - **Default deny, scoped:** `rbac.access.has_perm(user, perm, obj)` is true only if an *active*
   grant has the permission **and** its scope (institution, faculty, department, programme,

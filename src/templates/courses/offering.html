@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ offering.course.code }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="{% url 'courses:mine' %}">My courses</a></li><li class="breadcrumb-item active" aria-current="page">{{ offering.course.code }}</li></ol></nav>
+<h1 class="h3">{{ offering.course.code }}: {{ offering.course.title }}</h1>
+<p class="text-body-secondary">{{ offering.term.name }}, section {{ offering.section }} · {{ offering.course.department.name }}</p>
+{% if staff %}<p class="small">Teaching staff: {% for s in staff %}{{ s.user.name }} ({{ s.get_staff_role_display }}){% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+<div class="d-flex gap-2 mb-3">
+  {% if can_create %}<a class="btn btn-primary btn-sm" href="{% url 'courses:module_add' offering.pk %}">Add module</a>{% endif %}
+  {% if can_see_enrolments %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'courses:enrolments' offering.pk %}">Enrolments</a>{% endif %}
+</div>
+
+{% if not can_read_materials %}
+  <p class="text-body-secondary">Your role does not include course materials.</p>
+{% else %}
+{% for module in modules %}
+<section class="card mb-3">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h2 class="h5 mb-0">{{ module.title }}
+      {% if module.release_at and module.release_at > now %}<span class="badge text-bg-warning ms-2">Hidden from students until {{ module.release_at|date:"d M Y H:i" }} UTC</span>{% endif %}
+    </h2>
+    <div class="d-flex gap-1">
+      {% if can_create %}<a class="btn btn-outline-primary btn-sm" href="{% url 'courses:material_add' module.pk %}">Add material</a>{% endif %}
+      {% if can_update %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'courses:module_edit' module.pk %}">Edit</a>{% endif %}
+      {% if can_delete %}<form method="post" action="{% url 'courses:module_delete' module.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit">Delete</button></form>{% endif %}
+    </div>
+  </div>
+  <ul class="list-group list-group-flush">
+  {% for m in module.materials.all %}
+    <li class="list-group-item d-flex justify-content-between align-items-center">
+      <div>
+        {% if m.type == "page" %}<a href="{% url 'courses:material' m.pk %}">{{ m.title }}</a> <span class="badge text-bg-light">Text</span>
+        {% elif m.type == "link" %}<a href="{{ m.url }}" rel="noopener noreferrer nofollow" target="_blank">{{ m.title }}</a> <span class="badge text-bg-light">External link</span>
+        {% else %}
+          {% if m.file.is_downloadable %}<a href="{% url 'courses:download' m.pk %}">{{ m.title }}</a> <span class="badge text-bg-success">Scanned: clean</span>
+          {% elif m.file.scan_status == "pending" %}{{ m.title }} <span class="badge text-bg-secondary">Waiting for malware scan</span>
+          {% elif m.file.scan_status == "infected" %}{{ m.title }} <span class="badge text-bg-danger">Blocked: malware detected</span>
+          {% else %}{{ m.title }} <span class="badge text-bg-danger">Scan failed: not available</span>{% endif %}
+          <span class="small text-body-secondary">{{ m.file.original_name }}, {{ m.file.size_bytes|filesizeformat }}</span>
+        {% endif %}
+      </div>
+      <div class="d-flex gap-1">
+        {% if can_update %}<a class="btn btn-link btn-sm" href="{% url 'courses:material_edit' m.pk %}">Edit</a>{% endif %}
+        {% if can_delete %}<form method="post" action="{% url 'courses:material_delete' m.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-link btn-sm text-danger" type="submit">Delete</button></form>{% endif %}
+      </div>
+    </li>
+  {% empty %}
+    <li class="list-group-item text-body-secondary small">No materials yet.</li>
+  {% endfor %}
+  </ul>
+</section>
+{% empty %}
+<p class="text-body-secondary">No modules have been released yet.</p>
+{% endfor %}
+{% endif %}
+{% endblock %}

@@ -132,6 +132,7 @@ def grant_role(
         )
         alert(user, "role_granted", request, role=role.name)
     access.forget_grants(user)
+    _sync_staff(user)
     return grant
 
 
@@ -157,6 +158,15 @@ def revoke_role(*, actor, grant: UserRole, reason: str, request=None) -> None:
         request=request,
         details={"role": grant.role.code, "scope_type": grant.scope_type, "reason": reason.strip()},
     )
+    access.forget_grants(grant.user)
+    _sync_staff(grant.user)
+
+
+def _sync_staff(user) -> None:
+    """Keep the course_staff list in step with Lecturer/TA grants (Phase 4)."""
+    from courses.services import sync_course_staff
+
+    sync_course_staff(user)
 
 
 def bootstrap_sysadmin(user, *, reason: str) -> UserRole:

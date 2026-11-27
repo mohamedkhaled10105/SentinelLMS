@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Course administration · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Course administration</h1>
+<p class="text-body-secondary">New courses start as drafts proposed by a Head of Department; the Dean of the faculty approves them before any offering can run.</p>
+
+<h2 class="h5 mt-4">Draft courses</h2>
+{% if drafts %}
+<table class="table table-sm align-middle">
+  <thead><tr><th>Code</th><th>Title</th><th>Department</th><th>Credits</th><th></th></tr></thead>
+  <tbody>
+  {% for course, can_approve in drafts %}
+    <tr><td>{{ course.code }}</td><td>{{ course.title }}</td><td>{{ course.department.name }}</td><td>{{ course.credits }}</td>
+      <td>{% if can_approve %}<form method="post" action="{% url 'courses:approve' course.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-success btn-sm" type="submit">Approve</button></form>{% else %}<span class="small text-body-secondary">Waiting for the Dean</span>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="small text-body-secondary">No draft courses in your scope.</p>{% endif %}
+
+<div class="row g-4 mt-1">
+{% if proposal_form %}
+  <div class="col-md-6">
+    <h2 class="h5">Propose a new course</h2>
+    <form method="post" class="sentinel-form">{% csrf_token %}<input type="hidden" name="action" value="propose">
+      {% include "accounts/_form.html" with form=proposal_form %}
+      <button class="btn btn-primary" type="submit">Propose course</button>
+    </form>
+  </div>
+{% endif %}
+{% if offering_form %}
+  <div class="col-md-6">
+    <h2 class="h5">Create a course offering</h2>
+    <form method="post" class="sentinel-form">{% csrf_token %}<input type="hidden" name="action" value="offering">
+      {% include "accounts/_form.html" with form=offering_form %}
+      <button class="btn btn-primary" type="submit">Create offering</button>
+    </form>
+  </div>
+{% endif %}
+</div>
+{% endblock %}

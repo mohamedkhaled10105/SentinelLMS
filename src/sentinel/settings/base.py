@@ -270,7 +270,13 @@ DATA_UPLOAD_MAX_MEMORY_SIZE = 2_621_440  # 2.5 MB non-file request body
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 500
 FILE_UPLOAD_MAX_MEMORY_SIZE = 2_621_440
 FILE_UPLOAD_PERMISSIONS = 0o640
-SENTINEL_MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB (proposal 5.2), enforced in Phase 5
+SENTINEL_MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB (proposal 5.2)
+# Uploaded files: outside the web root and the code, on the LUKS-encrypted data disk in the VM.
+# New uploads wait in quarantine/ until ClamAV says they are clean, then move to clean/.
+SENTINEL_FILESTORE = env("SENTINEL_FILESTORE", "/srv/filestore")
+SENTINEL_CLAMD_HOST = env("CLAMD_HOST", "clamav")
+SENTINEL_CLAMD_PORT = int(env("CLAMD_PORT", "3310"))
+SENTINEL_CLAMD_TIMEOUT = 120  # seconds for one scan
 FILE_STORE_ROOT = Path(env("SENTINEL_FILE_STORE", "/srv/filestore"))  # outside any web root
 
 # --------------------------------------------------------------------------- static files

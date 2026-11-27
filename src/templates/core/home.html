@@ -10,6 +10,8 @@
   {% endif %}
   <ul>
     <li><a href="{% url 'accounts:security' %}">Account security: sessions, password and two-step verification</a></li>
+    {% if NAV.courses %}<li><a href="{% url 'courses:mine' %}">My courses</a></li>{% endif %}
+    {% if NAV.course_admin %}<li><a href="{% url 'courses:admin' %}">Course administration</a></li>{% endif %}
     <li><a href="{% url 'rbac:my_roles' %}">My roles</a></li>
     {% if NAV.roles %}<li><a href="{% url 'rbac:roles' %}">Role assignments</a></li>{% endif %}
     {% if NAV.helpdesk %}<li><a href="{% url 'rbac:helpdesk' %}">Helpdesk console</a></li>{% endif %}
