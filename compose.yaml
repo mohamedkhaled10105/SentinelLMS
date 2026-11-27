@@ -22,6 +22,7 @@ x-hardening: &hardening
 x-app-env: &app-env
   DJANGO_ALLOWED_HOSTS: ${SENTINEL_HOSTNAME:-localhost}
   DJANGO_CSRF_TRUSTED_ORIGINS: https://${SENTINEL_HOSTNAME:-localhost}
+  SENTINEL_PUBLIC_URL: https://${SENTINEL_HOSTNAME:-localhost}   # links in e-mails
   DJANGO_ADMIN_URL: ${DJANGO_ADMIN_URL:-sentinel-admin/}
   SENTINEL_TRUSTED_PROXIES: 172.30.1.10/32   # Nginx's fixed address on the app network
   DB_HOST: postgres
@@ -72,6 +73,21 @@ volumes:
 
 services:
   # ------------------------------------------------------------------ edge
+  # Interim public entry point until the real domain (Phase 10): a Cloudflare *quick* tunnel.
+  # Outbound-only connection to Cloudflare, so the VM has no open inbound port. The random
+  # https://<words>.trycloudflare.com name changes whenever this container restarts;
+  # scripts/vm/quicktunnel_up.sh reads it and restarts Nginx/Django with it.
+  # Cloudflare -> cloudflared is TLS; cloudflared -> Nginx is TLS with the self-signed origin
+  # certificate (not verified until the Cloudflare Origin CA certificate in Phase 10).
+  cloudflared:
+    <<: *hardening
+    profiles: ["quicktunnel"]
+    image: cloudflare/cloudflared:${CLOUDFLARED_IMAGE_TAG:-2026.11.2}
+    command: ["tunnel", "--no-autoupdate", "--url", "https://172.30.0.20:8443", "--no-tls-verify"]
+    networks:
+      edge: { ipv4_address: 172.30.0.30 }   # Nginx trusts CF-Connecting-IP only from this address
+    mem_limit: 128m
+
   nginx:
     <<: *hardening
     # Exception to read_only: the ModSecurity image renders its templates, copies its config and

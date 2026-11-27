@@ -64,9 +64,32 @@ def dev_tls(force: bool) -> None:
     print("  write  tls/dev.crt, tls/dev.key (self-signed, development only)")
 
 
+def origin_tls(force: bool) -> None:
+    """Interim self-signed certificate for Nginx on the VM (cloudflared -> Nginx leg).
+    Replaced by a Cloudflare Origin CA certificate for the real domain in Phase 10."""
+    tls = OUT / "tls"
+    tls.mkdir(exist_ok=True)
+    crt, key = tls / "origin.crt", tls / "origin.key"
+    if crt.exists() and key.exists() and not force:
+        print("  keep   tls/origin.crt, tls/origin.key")
+        return
+    openssl = shutil.which("openssl")
+    if not openssl:
+        sys.exit("openssl not found")
+    subprocess.run(  # noqa: S603  # nosec B603 - fixed argv, no shell, no user input
+        [openssl, "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-sha256",
+         "-days", "90", "-nodes", "-keyout", str(key), "-out", str(crt), "-subj", "/CN=sentinel-origin",
+         "-addext", "subjectAltName=DNS:sentinel-origin,IP:172.30.0.20"],
+        check=True, capture_output=True,
+    )
+    os.chmod(key, 0o600)
+    print("  write  tls/origin.crt, tls/origin.key (self-signed, interim origin certificate)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--origin", action="store_true", help="also create the VM's interim origin cert")
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     print(f"Secrets directory: {OUT}")
@@ -78,6 +101,8 @@ def main() -> None:
     # HMAC key for blind indexes (searchable hash of encrypted values such as national_id).
     write("blind_index_key", secrets.token_urlsafe(48), args.force)
     dev_tls(args.force)
+    if args.origin:
+        origin_tls(args.force)
 
 
 if __name__ == "__main__":

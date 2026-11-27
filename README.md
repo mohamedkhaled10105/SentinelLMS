@@ -91,6 +91,24 @@ role becomes active. All other roles are granted on `/access/roles/`, under sepa
   old one below it, restart `web` and `worker`, then run
   `python manage.py rotate_encryption_keys` and finally remove the old key.
 
+## Production VM (Ubuntu 24.04, VirtualBox)
+
+The stack runs from `/opt/sentinellms` on the VM (SSH: `ssh -i ~/.ssh/sentinellms_vm -p 2222
+mohamed@127.0.0.1`). Docker Engine comes from Docker's own apt repository; the admin user is *not* in
+the `docker` group (that group is root-equivalent), so every Docker command uses `sudo`.
+
+- Copy the code: `git archive` of the tracked files, unpacked into `/opt/sentinellms` (never the
+  laptop's `secrets/`).
+- Secrets are generated on the VM itself: `sudo python3 scripts/gen_secrets.py --origin`.
+- Until the real domain (Phase 10) the site is published through a Cloudflare quick tunnel:
+  `sudo bash scripts/vm/quicktunnel_up.sh` starts everything, migrates, and prints the
+  `https://<words>.trycloudflare.com` address (it changes whenever `cloudflared` is recreated).
+- VirtualBox runs on Windows Hyper-V here (Docker Desktop/WSL2 keep it on), so the VM needs
+  `--paravirt-provider=hyperv`. Never run Docker Desktop and the VM together on the 8 GB laptop.
+
+Interim gaps closed in Phase 10: database TLS (`DB_SSLMODE=disable` on the internal data network),
+unverified cloudflared→Nginx certificate, and outgoing e-mail (Brevo).
+
 ## Updating dependencies
 
 Edit `requirements/*.in`, then regenerate the hash-pinned lock files inside Python 3.12:
