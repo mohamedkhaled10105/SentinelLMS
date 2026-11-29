@@ -12,3 +12,7 @@ CELERY_TASK_ALWAYS_EAGER = True
 ALLOWED_HOSTS = ["testserver", "localhost"]
 STORAGES["staticfiles"] = {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"}  # noqa: F405
 SENTINEL_HIBP_ENABLED = False  # tests mock the API explicitly; never call the internet from CI
+# Reports use the test connection (a second connection would not see the test transaction);
+# the tests drop to lms_readonly with SET ROLE to prove the queries need nothing more.
+del DATABASES["reports"]  # noqa: F405
+SENTINEL_REPORTS_DB = "default"

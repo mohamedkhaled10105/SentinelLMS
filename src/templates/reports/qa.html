@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Course specifications · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Course specifications</h1>
+<p class="text-body-secondary">Approved courses with their assessment pattern. No student identities.</p>
+{% for c in specs %}
+<section class="card mb-3"><div class="card-body">
+  <h2 class="h5">{{ c.code }}: {{ c.title }} <span class="badge text-bg-light">{{ c.credits }} credits</span></h2>
+  <p class="small text-body-secondary mb-2">{{ c.department__name }}</p>
+  <p class="text-pre">{{ c.description|default:"No description." }}</p>
+  {% for o in c.offerings %}
+    <h3 class="h6 mt-2">Offering {{ o.label }}{% if can_results %} · <a href="{% url 'reports:qa_results' o.id %}">anonymised results</a>{% endif %}</h3>
+    <ul class="small mb-1">{% for i in o.items %}<li>{{ i.title }} ({{ i.kind }}): {{ i.weight }}%, out of {{ i.max }}</li>{% empty %}<li class="text-body-secondary">No assessments yet.</li>{% endfor %}</ul>
+  {% endfor %}
+</div></section>
+{% empty %}<p class="text-body-secondary">No approved courses.</p>{% endfor %}
+{% endblock %}

@@ -114,3 +114,21 @@ Taken automatically by `scripts/screenshots/shoot.py phase8`.
 | `07-breach-72h-deadline.png` | A breach 30 hours old: the deadline warning, containment, and the fields for the authority and people notifications and the DPO's decision. |
 | `08-breach-register-registrar-403.png` | The Registrar is refused the breach register (only the DPO and the Security Officer). |
 | `09-audit-privacy.png` | Audit log: consent, request, export and breach steps. |
+
+## phase9/ (reports, transcripts, exam timetable, 30 Nov 2026)
+
+Taken automatically by `scripts/screenshots/shoot.py phase9`. The 2025 Networks cohort (DEMO-C01..C08) are seeded accounts that cannot sign in.
+
+| File | Caption |
+|---|---|
+| `01-institution-dashboard.png` | Executive dashboard per faculty, read through the `lms_readonly` connection. Business has under 5 students, so its figures are suppressed ("<5", hidden). |
+| `02-executive-transcripts-403.png` | The Executive cannot open individual records (transcripts): 403. |
+| `03-faculty-report.png` | The Dean's report for their own faculty, by department and by offering, with courses awaiting approval. |
+| `04-qa-course-specs.png` | QA: approved courses with their assessment pattern; no student data. |
+| `05-qa-anonymised-results.png` | QA anonymised results: keyed pseudonyms per offering, no names or IDs. |
+| `06-transcript-issued.png` | The Registrar issues a transcript (locked marks only) and gets a signed verification code. |
+| `07-transcript-verified-public.png` | Anyone can verify the code without signing in: "Genuine transcript". |
+| `08-transcript-tampered.png` | The same code with one change is rejected. |
+| `09-exam-timetable.png` | Examinations Officer: exam and resit sessions with candidate counts; clashes are refused. |
+| `10-my-exams-with-resit.png` | A student with a failed final mark (36%) sees the exam and the resit. |
+| `11-my-exams-no-resit.png` | A student who passed (72%) sees only the exam. |

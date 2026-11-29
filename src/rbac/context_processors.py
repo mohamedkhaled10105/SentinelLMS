@@ -32,6 +32,14 @@ def nav(request):
             "courses": access.has_any(user, "offering.read"),
             "my_grades": access.has_any(user, "grade.read_own"),
             "attendance_own": access.has_any(user, "attendance.read_own"),
+            "my_exams": access.has_any(user, "enrolment.read_own"),
+            "dashboard": access.has_perm(user, "report.aggregate", access.INSTITUTION),
+            "faculty_reports": access.has_any(user, "report.faculty"),
+            "qa": access.has_perm(user, "qa.read_specs", access.INSTITUTION),
+            "transcripts": access.has_perm(user, "transcript.issue", access.INSTITUTION),
+            "exams": any(
+                access.has_perm(user, p, access.INSTITUTION) for p in ("exam.timetable", "exam.resit")
+            ),
             "messages": access.has_any(user, "message.send"),
             "advising": access.has_any(user, "advising.read"),
             "dsr_queue": access.has_perm(user, "privacy.handle_requests", access.INSTITUTION),

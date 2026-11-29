@@ -27,6 +27,7 @@ urlpatterns = [
     path("talk/", include("communication.urls")),
     path("attendance/", include("attendance.urls")),
     path("privacy/", include("privacy.urls")),
+    path("reports/", include("reports.urls")),
     # The admin lives on an unguessable path AND is blocked at the public Nginx;
     # it is reachable only through the localhost-only listener over the SSH tunnel (Phase 10).
     path(settings.ADMIN_URL, admin.site.urls),

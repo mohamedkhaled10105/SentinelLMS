@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}My exams · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">My exams</h1>
+<table class="table">
+  <thead><tr><th scope="col">Course</th><th scope="col">Type</th><th scope="col">Date (UTC)</th><th scope="col">Room</th></tr></thead>
+  <tbody>{% for s in sessions %}<tr><td>{{ s.offering.course.code }}: {{ s.offering.course.title }}</td><td>{{ s.get_kind_display }}</td><td>{{ s.starts_at|date:"D d M Y, H:i" }} to {{ s.ends_at|date:"H:i" }}</td><td>{{ s.room }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-body-secondary">No exams scheduled for you.</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

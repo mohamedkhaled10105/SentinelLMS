@@ -349,6 +349,10 @@ def gradebook(request, kind, pk):
     if request.method == "POST":
         _gradebook_action(request, item)
         return redirect("assessments:gradebook", kind=kind, pk=pk)
+    from audit import services as audit
+
+    # FERPA 99.32: record each view of other people's education records.
+    audit.record("record.view", actor=user, obj=item, request=request, details={"record": "gradebook"})
     students = services.enrolled_students(offering)
     grades = {g.student_id: g for g in Grade.objects.filter(**services.item_filter(item))}
     subs = {}

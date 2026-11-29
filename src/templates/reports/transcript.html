@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Transcript · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">{% if official %}Academic transcript{% else %}My unofficial transcript{% endif %}</h1>
+<p><strong>{{ t.student.name }}</strong> <span class="text-body-secondary">{{ t.student.university_id }}</span> · Simpsons University</p>
+<table class="table table-sm">
+  <thead><tr><th scope="col">Course</th><th scope="col">Term</th><th scope="col">Credits</th><th scope="col">Mark</th><th scope="col">Result</th></tr></thead>
+  <tbody>{% for c in t.courses %}<tr><td>{{ c.code }}: {{ c.title }}</td><td>{{ c.term }}</td><td>{{ c.credits }}</td><td>{{ c.mark|default:"–" }}</td><td>{{ c.result }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-body-secondary">No courses.</td></tr>{% endfor %}</tbody>
+</table>
+<p>Credits earned: <strong>{{ t.credits_earned }}</strong>. Only final (locked) marks appear; a course is "In progress" until every assessment is locked. Pass mark 40%.</p>
+{% if official %}
+  {% if token %}
+  <div class="alert alert-success"><strong>Transcript issued.</strong> Give this verification code to the student. Anyone can check it on the verification page; changing a single character makes it invalid.
+    <textarea class="form-control mt-2 font-monospace small" rows="4" readonly aria-label="Verification code" id="transcript-code">{{ token }}</textarea></div>
+  {% else %}
+  <form method="post">{% csrf_token %}<button class="btn btn-primary" type="submit">Issue signed transcript</button></form>
+  {% endif %}
+{% endif %}
+{% endblock %}

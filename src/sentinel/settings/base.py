@@ -143,6 +143,30 @@ DATABASES = {
     }
 }
 
+
+def _optional_secret(name: str) -> str:
+    """Only `web` needs the read-only password; migrate/test containers do not mount it."""
+    try:
+        return read_secret(name)
+    except ImproperlyConfigured:
+        return ""
+
+
+# Reports and dashboards (Phase 9) read through lms_readonly (proposal 5.3: "lms_readonly for
+# reports"): PostgreSQL itself refuses password hashes, encrypted columns and credential tables
+# there, so a bug in a report cannot leak them. In tests the alias mirrors the default connection
+# and the tests drop to the role with SET ROLE.
+DATABASES["reports"] = {
+    **DATABASES["default"],
+    "USER": env("DB_REPORTS_USER", "lms_readonly"),
+    "PASSWORD": _optional_secret("db_readonly_password"),
+    "ATOMIC_REQUESTS": False,
+    "CONN_MAX_AGE": 0,
+    "OPTIONS": {**DATABASES["default"]["OPTIONS"], "application_name": "sentinel-reports"},
+    "TEST": {"MIRROR": "default"},
+}
+SENTINEL_REPORTS_DB = "reports"
+
 # --------------------------------------------------------------------------- cache / sessions
 REDIS_HOST = env("REDIS_HOST", "redis")
 REDIS_PORT = env("REDIS_PORT", "6379")

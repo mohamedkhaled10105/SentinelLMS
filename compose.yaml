@@ -38,6 +38,7 @@ x-app-env: &app-env
 x-app-secrets: &app-secrets
   - django_secret_key
   - db_app_password
+  - db_readonly_password   # reports connection (Phase 9)
   - redis_password
   - fernet_keys
   - blind_index_key

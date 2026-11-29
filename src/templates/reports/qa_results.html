@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Anonymised results · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'reports:qa' %}">&larr; Course specifications</a></p>
+<h1 class="h3">Anonymised results: {{ offering.course.code }} {{ offering.term.code }}-{{ offering.section }}</h1>
+{% if suppressed %}
+<div class="alert alert-info">This cohort has {{ cohort }} students. Results for cohorts under {{ k }} are not shown, because even anonymised marks could identify someone.</div>
+{% else %}
+<p class="text-body-secondary small">Students are shown as pseudonyms: a keyed hash that differs per course, so it cannot be reversed or linked across courses. Released and locked marks only.</p>
+<div class="table-responsive"><table class="table table-sm">
+  <thead><tr><th scope="col">Student</th>{% for t in items %}<th scope="col">{{ t }}</th>{% endfor %}<th scope="col">Course mark</th></tr></thead>
+  <tbody>{% for r in rows %}<tr><td><code>{{ r.pseudonym }}</code></td>{% for s in r.scores %}<td>{{ s|default:"–" }}</td>{% endfor %}<td>{{ r.mark|default:"–" }}</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ faculty.name }} report · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center"><h1 class="h3">{{ faculty.name }}: faculty report</h1>
+<a class="btn btn-outline-secondary btn-sm" href="?format=csv">Download CSV</a></div>
+<h2 class="h5 mt-3">By department</h2>
+{% include "reports/_rows.html" with rows=by_department group_label="Department" %}
+<h2 class="h5 mt-3">By course offering</h2>
+{% include "reports/_rows.html" with rows=by_offering group_label="Offering" %}
+<h2 class="h5 mt-3">Courses waiting for your approval</h2>
+<ul class="list-group">{% for c in pending %}<li class="list-group-item">{{ c.code }}: {{ c.title }} <span class="small text-body-secondary">{{ c.department__name }}</span></li>{% empty %}<li class="list-group-item text-body-secondary">None.</li>{% endfor %}</ul>
+<p class="mt-2"><a href="{% url 'courses:admin' %}">Course administration</a></p>
+{% endblock %}

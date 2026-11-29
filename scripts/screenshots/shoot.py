@@ -523,7 +523,9 @@ def phase7(s: Shooter):
     sec = s.session("DEMO-SECOFF")
     _go(sec, f"{BASE}/access/security/")
     sec.locator("h2:has-text('Audit log')").scroll_into_view_if_needed()
-    s.shot(sec, "12-audit-message-and-denial", clip_selector="h2:has-text('Audit log') + table", max_height=420)
+    s.shot(
+        sec, "12-audit-message-and-denial", clip_selector="h2:has-text('Audit log') + table", max_height=420
+    )
 
 
 def _next_totp(uid: str) -> str:
@@ -554,7 +556,10 @@ def phase8(s: Shooter):
     s.shot(dpo, "03-dpo-queue")
     dpo.locator("table").first.locator("a:has-text('Yara Student')").click()
     dpo.wait_for_load_state("networkidle")
-    dpo.fill("#id_resolution", "Copy of all records prepared (profile, enrolments, grades, submissions, attendance, messages).")
+    dpo.fill(
+        "#id_resolution",
+        "Copy of all records prepared (profile, enrolments, grades, submissions, attendance, messages).",
+    )
     s.shot(dpo, "04-dpo-request-detail")
     dpo.click("button[value=complete]")
     dpo.wait_for_load_state("networkidle")
@@ -593,7 +598,71 @@ def phase8(s: Shooter):
     s.shot(sec, "09-audit-privacy", clip_selector="h2:has-text('Audit log') + table", max_height=420)
 
 
-PHASES = {"phase3": phase3, "phase4": phase4, "phase5": phase5, "phase6": phase6, "phase7": phase7, "phase8": phase8}
+def phase9(s: Shooter):
+    # 01: Executive dashboard (aggregates only, small cells suppressed)
+    ex = s.session("DEMO-EXEC")
+    _go(ex, f"{BASE}/reports/institution/")
+    s.shot(ex, "01-institution-dashboard")
+    # 02: an individual-level page is refused to the Executive
+    _go(ex, f"{BASE}/reports/transcripts/")
+    s.shot(ex, "02-executive-transcripts-403", full_page=False)
+
+    # 03: Dean's faculty report
+    dean = s.session("DEMO-DEAN")
+    _go(dean, f"{BASE}/reports/faculty/")
+    s.shot(dean, "03-faculty-report")
+
+    # 04-05: QA course specifications and anonymised results
+    qa = s.session("DEMO-QA")
+    _go(qa, f"{BASE}/reports/qa/")
+    s.shot(qa, "04-qa-course-specs")
+    qa.locator("h3:has-text('2025-FALL-A') a").first.click()
+    qa.wait_for_load_state("networkidle")
+    s.shot(qa, "05-qa-anonymised-results")
+
+    # 06-08: Registrar issues a signed transcript; anyone can verify it; a change breaks it
+    reg = s.session("DEMO-REG")
+    _go(reg, f"{BASE}/reports/transcripts/")
+    reg.fill("#id_university_id", "DEMO-STU1")
+    reg.click("form.sentinel-form button[type=submit]")
+    reg.wait_for_load_state("networkidle")
+    reg.click("text=Issue signed transcript")
+    reg.wait_for_load_state("networkidle")
+    s.shot(reg, "06-transcript-issued")
+    token = reg.input_value("#transcript-code")
+    anon = s.browser.new_context(ignore_https_errors=True, viewport={"width": 1366, "height": 800}).new_page()
+    _go(anon, f"{BASE}/reports/transcripts/verify/")
+    anon.fill("#id_token", token)
+    anon.click("form.sentinel-form button[type=submit]")
+    anon.wait_for_load_state("networkidle")
+    s.shot(anon, "07-transcript-verified-public")
+    _go(anon, f"{BASE}/reports/transcripts/verify/")
+    anon.fill("#id_token", token.replace("Pass", "Pasz") if "Pass" in token else token[:-3] + "xyz")
+    anon.click("form.sentinel-form button[type=submit]")
+    anon.wait_for_load_state("networkidle")
+    s.shot(anon, "08-transcript-tampered", full_page=False)
+
+    # 09-10: exam timetable (officer) and the students' views (resit only for the student who failed)
+    exams = s.session("DEMO-EXAMS")
+    _go(exams, f"{BASE}/reports/exams/")
+    s.shot(exams, "09-exam-timetable")
+    st3 = s.session("DEMO-STU3")
+    _go(st3, f"{BASE}/reports/exams/mine/")
+    s.shot(st3, "10-my-exams-with-resit", full_page=False)
+    st1 = s.session("DEMO-STU1")
+    _go(st1, f"{BASE}/reports/exams/mine/")
+    s.shot(st1, "11-my-exams-no-resit", full_page=False)
+
+
+PHASES = {
+    "phase3": phase3,
+    "phase4": phase4,
+    "phase5": phase5,
+    "phase6": phase6,
+    "phase7": phase7,
+    "phase8": phase8,
+    "phase9": phase9,
+}
 
 if __name__ == "__main__":
     phase = sys.argv[1]

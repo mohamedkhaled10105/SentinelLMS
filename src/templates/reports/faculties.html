@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Faculty reports · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Faculty reports</h1>
+<ul class="list-group">{% for f in faculties %}<li class="list-group-item"><a href="{% url 'reports:faculty' f.pk %}">{{ f.name }}</a></li>{% empty %}<li class="list-group-item text-body-secondary">No faculty in your scope.</li>{% endfor %}</ul>
+{% endblock %}

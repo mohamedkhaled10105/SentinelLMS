@@ -11,4 +11,5 @@ SECURE_HSTS_PRELOAD = True
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 DATABASES["default"]["OPTIONS"]["sslmode"] = env("DB_SSLMODE", "verify-full")  # noqa: F405
+DATABASES["reports"]["OPTIONS"]["sslmode"] = DATABASES["default"]["OPTIONS"]["sslmode"]  # noqa: F405
 

@@ -153,6 +153,15 @@ def advisee(request, student_pk):
             )
             messages.success(request, "Notes saved.")
             return redirect("attendance:advisee", student_pk=student.pk)
+    from audit import services as audit
+
+    audit.record(
+        "record.view",
+        actor=request.user,
+        obj=student,
+        request=request,
+        details={"record": "advisee_overview", "student": student.university_id},
+    )
     return render(
         request,
         "attendance/advisee.html",

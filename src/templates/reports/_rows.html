@@ -1,0 +1,12 @@
+<div class="table-responsive"><table class="table table-sm align-middle">
+  <thead><tr><th scope="col">{{ group_label }}</th><th scope="col">Students</th><th scope="col">Pass rate</th><th scope="col">Attendance</th>{% for name, low in bands %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td>{{ r.label }}</td><td>{{ r.students }}</td>
+      <td>{% if r.pass_rate is None %}<span class="text-body-secondary">hidden</span>{% else %}{{ r.pass_rate }}%{% endif %}</td>
+      <td>{% if r.attendance is None %}<span class="text-body-secondary">hidden</span>{% else %}{{ r.attendance }}%{% endif %}</td>
+      {% for name, count in r.bands.items %}<td>{{ count }}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="9" class="text-body-secondary">No data.</td></tr>{% endfor %}
+  </tbody>
+</table></div>
+<p class="small text-body-secondary">Small-cell suppression: groups of fewer than {{ k }} students show "&lt;{{ k }}", and their percentages are hidden, so no individual can be identified. Marks use released and locked grades only; pass mark 40%.</p>

@@ -50,6 +50,8 @@ ACCOUNTS = [
     ("DEMO-STU2", "Karim Student", "student", "self", None, True),
     ("DEMO-STU3", "Mona Student", "student", "self", None, True),
     ("DEMO-DPO", "Dalia Privacy", "dpo", "global", None, True),
+    ("DEMO-EXEC", "Ehab Executive", "executive", "global", None, True),
+    ("DEMO-QA", "Qamar Quality", "qa_officer", "global", None, True),
     ("DEMO-ADV", "Dr Adel Advisor", "advisor", "advisee", "DEMO-STU1", True),
 ]
 ENROL = {"DEMO-STU1": "KH6000CMD", "DEMO-STU2": "AC1000", "DEMO-STU3": "KH6000CMD"}
@@ -72,6 +74,7 @@ class Command(BaseCommand):
             self._content(offerings["KH6000CMD"])
             self._assessments(offerings["KH6000CMD"])
             self._communication_and_privacy(offerings["KH6000CMD"])
+            self._past_term_and_exams(offerings["KH6000CMD"])
         self.stdout.write(
             json.dumps(
                 {"accounts": creds, "offerings": {k: str(v.pk) for k, v in offerings.items()}}, indent=2
@@ -377,4 +380,86 @@ class Command(BaseCommand):
             reported_by=u["DEMO-SECOFF"],
             containment="Mail recall sent; list moderators removed the message from the archive.",
             contained_at=timezone.now() - timedelta(hours=28),
+        )
+
+    # ------------------------------------------------------------------ Phase 9
+    @staticmethod
+    def _past_term_and_exams(current) -> None:
+        """A finished 2025 term (Networks, all marks locked) with a cohort of 8 students who
+        cannot sign in, so dashboards show real figures instead of "<5"; one exam and one resit."""
+        from assessments.models import ExamSession, Grade
+        from attendance.models import AttendanceRecord
+
+        u = {x.university_id: x for x in User.objects.filter(university_id__startswith="DEMO-")}
+        lect, hod, exams = u["DEMO-LECT"], u["DEMO-HOD"], u["DEMO-EXAMS"]
+        term, _ = AcademicTerm.objects.get_or_create(
+            code="2025-FALL",
+            defaults={"name": "Fall 2025", "start_date": "2025-09-01", "end_date": "2026-01-15"},
+        )
+        net = Course.objects.get(code="KH5000CMD")
+        past, _ = CourseOffering.objects.get_or_create(course=net, term=term, section="A")
+        now = timezone.now()
+        project, _ = Assignment.objects.get_or_create(
+            offering=past,
+            title="Networks final project",
+            defaults={
+                "max_score": 100,
+                "weight": 100,
+                "due_at": now - timedelta(days=330),
+                "sheet_approved_by": hod,
+                "sheet_approved_at": now - timedelta(days=320),
+                "sheet_locked_by": exams,
+                "sheet_locked_at": now - timedelta(days=318),
+            },
+        )
+        cohort = []
+        for i in range(1, 9):
+            uid = f"DEMO-C{i:02d}"
+            user = User.objects.filter(university_id=uid).first() or User.objects.create_user(
+                uid, f"{uid.lower()}@example.edu", None, name=f"Cohort Student {i}"
+            )
+            cohort.append(user)  # no password, no MFA: these accounts cannot sign in
+        marks = [72, 36, 58, 64, 45, 81, 33, 55, 69, 50]
+        S = AttendanceRecord.Status
+        for student, mark in zip([u["DEMO-STU1"], u["DEMO-STU3"], *cohort], marks, strict=True):
+            Enrolment.objects.get_or_create(offering=past, student=student)
+            Grade.objects.get_or_create(
+                assignment=project,
+                student=student,
+                defaults={
+                    "score": mark,
+                    "status": "locked",
+                    "graded_by": lect,
+                    "released_by": lect,
+                    "released_at": now - timedelta(days=325),
+                    "locked_at": now - timedelta(days=318),
+                },
+            )
+            for week in range(10):
+                AttendanceRecord.objects.get_or_create(
+                    offering=past,
+                    student=student,
+                    session_date=(now - timedelta(days=440 - 7 * week)).date(),
+                    defaults={
+                        "status": S.ABSENT if (mark < 40 and week % 3 == 0) else S.PRESENT,
+                        "recorded_by": lect,
+                    },
+                )
+        ExamSession.objects.filter(offering__in=[past, current]).delete()
+        start = (now + timedelta(days=14)).replace(hour=9, minute=0, second=0, microsecond=0)
+        ExamSession.objects.create(
+            offering=current,
+            kind="exam",
+            starts_at=start,
+            ends_at=start + timedelta(hours=2),
+            room="Hall A",
+            created_by=exams,
+        )
+        ExamSession.objects.create(
+            offering=past,
+            kind="resit",
+            starts_at=start + timedelta(days=2),
+            ends_at=start + timedelta(days=2, hours=2),
+            room="Lab 3",
+            created_by=exams,
         )

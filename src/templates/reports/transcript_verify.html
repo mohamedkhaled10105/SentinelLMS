@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Verify a transcript · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Verify a transcript</h1>
+<p class="text-body-secondary">Paste the verification code printed on a SentinelLMS transcript. It is signed by the university: if anything in it was changed, it will not verify.</p>
+<form method="post" class="sentinel-form form-narrow">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button class="btn btn-primary" type="submit">Verify</button>
+</form>
+{% if result %}
+<div class="alert alert-success mt-3" role="status"><strong>Genuine transcript</strong>, issued {{ result.t }} UTC for {{ result.n }} ({{ result.u }}).</div>
+<table class="table table-sm"><thead><tr><th scope="col">Course</th><th scope="col">Term</th><th scope="col">Credits</th><th scope="col">Mark</th><th scope="col">Result</th></tr></thead>
+<tbody>{% for c in result.c %}<tr>{% for v in c %}<td>{{ v|default:"–" }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+<p>Credits earned: {{ result.e }}</p>
+{% endif %}
+{% endblock %}

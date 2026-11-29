@@ -298,3 +298,36 @@ class GradeChange(BaseModel):
                 name="grade_changes_no_self_approval",
             ),
         ]
+
+
+class ExamSessionKind(models.TextChoices):
+    EXAM = "exam", "Examination"
+    RESIT = "resit", "Resit"
+
+
+class ExamSession(BaseModel):
+    """Exam timetable and resit periods (Examinations Officer, proposal 2.2). Added in Phase 9;
+    the proposal's 36 tables had no place for the timetable."""
+
+    Kind = ExamSessionKind
+
+    offering = models.ForeignKey(
+        "courses.CourseOffering", on_delete=models.PROTECT, related_name="exam_sessions"
+    )
+    kind = models.CharField(max_length=5, choices=Kind.choices, default=Kind.EXAM)
+    starts_at = models.DateTimeField()
+    ends_at = models.DateTimeField()
+    room = models.CharField(max_length=50)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        db_table = "exam_sessions"
+        ordering = ["starts_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(ends_at__gt=models.F("starts_at")), name="exam_ends_after_start"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(kind__in=ExamSessionKind.values), name="exam_kind_valid"
+            ),
+        ]

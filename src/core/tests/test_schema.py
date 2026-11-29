@@ -55,7 +55,7 @@ PROPOSAL_TABLES = {
 
 # Added beyond the proposal (recorded as a deviation in the report): the personal-data breach
 # register required by UK GDPR Art. 33(5) and the report template (72-hour notification).
-ADDED_TABLES = {"personal_data_breaches"}
+ADDED_TABLES = {"personal_data_breaches", "exam_sessions"}
 
 SOFT_DELETE_TABLES = {
     "enrolments",
