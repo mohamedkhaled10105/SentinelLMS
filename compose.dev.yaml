@@ -11,7 +11,7 @@ x-dev-env: &dev-env
   DJANGO_SETTINGS_MODULE: sentinel.settings.dev
   DJANGO_ALLOWED_HOSTS: localhost
   DJANGO_CSRF_TRUSTED_ORIGINS: https://localhost:8443
-  DB_SSLMODE: disable          # TLS to PostgreSQL arrives in Phase 10
+  DB_SSLMODE: verify-full      # Phase 10: TLS to PostgreSQL in development too
   EMAIL_HOST: mailpit
   EMAIL_PORT: "1025"
   EMAIL_USE_TLS: "false"
@@ -71,6 +71,7 @@ services:
     environment:
       <<: *dev-env
       DJANGO_SETTINGS_MODULE: sentinel.settings.test
+      DB_SSLMODE: require                  # throwaway test DB as superuser: encrypted, not verified
       DB_USER: postgres                    # needs CREATEDB for the throwaway test database
       DB_PASSWORD_SECRET: pg_superuser_password
     secrets: [django_secret_key, pg_superuser_password, redis_password, fernet_keys, blind_index_key]

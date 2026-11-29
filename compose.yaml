@@ -30,7 +30,10 @@ x-app-env: &app-env
   DB_USER: lms_app
   DB_PASSWORD_SECRET: db_app_password
   DB_SSLMODE: ${DB_SSLMODE:-verify-full}
+  DB_SSLROOTCERT: /run/secrets/internal_ca       # Phase 10: verify PostgreSQL against the internal CA
   REDIS_HOST: redis
+  REDIS_SCHEME: rediss                           # Phase 10: TLS to Redis, verified the same way
+  SENTINEL_TLS_CA: /run/secrets/internal_ca
   EMAIL_HOST: ${EMAIL_HOST:-smtp-relay.brevo.com}
   EMAIL_PORT: ${EMAIL_PORT:-587}
   EMAIL_USE_TLS: "true"
@@ -39,6 +42,7 @@ x-app-secrets: &app-secrets
   - django_secret_key
   - db_app_password
   - db_readonly_password   # reports connection (Phase 9)
+  - internal_ca            # Phase 10: CA for PostgreSQL and Redis TLS
   - redis_password
   - fernet_keys
   - blind_index_key
@@ -66,6 +70,12 @@ secrets:
   blind_index_key:       { file: ./secrets/blind_index_key }
   tls_cert:              { file: "./secrets/tls/${TLS_CERT_NAME:-origin}.crt" }
   tls_key:               { file: "./secrets/tls/${TLS_CERT_NAME:-origin}.key" }
+  # Phase 10: TLS inside the data network (internal CA from scripts/gen_secrets.py)
+  internal_ca:           { file: ./secrets/tls/internal-ca.crt }
+  db_tls_cert:           { file: ./secrets/tls/db.crt }
+  db_tls_key:            { file: ./secrets/tls/db.key }
+  redis_tls_cert:        { file: ./secrets/tls/redis.crt }
+  redis_tls_key:         { file: ./secrets/tls/redis.key }
 
 volumes:
   pgdata:
@@ -198,7 +208,7 @@ services:
       <<: *app-env
       DB_USER: lms_migrate
       DB_PASSWORD_SECRET: db_migrate_password
-    secrets: [django_secret_key, db_migrate_password, redis_password, fernet_keys, blind_index_key]
+    secrets: [django_secret_key, db_migrate_password, redis_password, fernet_keys, blind_index_key, internal_ca]
     tmpfs: [/tmp]
 
   # Malware scanning for uploads (Phase 5): Celery streams each new upload to clamd on TCP 3310
@@ -230,9 +240,20 @@ services:
     environment:
       POSTGRES_PASSWORD_FILE: /run/secrets/pg_superuser_password
       POSTGRES_INITDB_ARGS: "--auth-local=scram-sha-256 --auth-host=scram-sha-256"
-    secrets: [pg_superuser_password, db_migrate_password, db_app_password, db_readonly_password]
+    secrets: [pg_superuser_password, db_migrate_password, db_app_password, db_readonly_password, db_tls_cert, db_tls_key]
+    # PostgreSQL refuses a private key readable by others, and secret files are mounted read-only
+    # with host permissions: copy the key to tmpfs as 0600 first (Phase 10).
+    entrypoint: ["sh", "-c", "install -m 600 /run/secrets/db_tls_key /tmp/server.key && exec docker-entrypoint.sh \"$$@\"", "--"]
     command:
       - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/run/secrets/db_tls_cert
+      - -c
+      - ssl_key_file=/tmp/server.key
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
       - -c
       - hba_file=/etc/postgresql/pg_hba.conf
       - -c
@@ -269,7 +290,7 @@ services:
     entrypoint: ["sh", "/usr/local/etc/redis/entrypoint.sh"]
     networks:
       data: { ipv4_address: 172.30.2.20 }
-    secrets: [redis_password]
+    secrets: [redis_password, redis_tls_cert, redis_tls_key, internal_ca]
     volumes:
       - redisdata:/data
       - ./docker/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
@@ -277,7 +298,7 @@ services:
     tmpfs: [/tmp]
     healthcheck:
       # Password via REDISCLI_AUTH, not argv, so it never shows in the process list.
-      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(tr -d '\\r\\n' < /run/secrets/redis_password)\" redis-cli --user lms ping | grep -q PONG"]
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$$(tr -d '\\r\\n' < /run/secrets/redis_password)\" redis-cli --tls --cacert /run/secrets/internal_ca -h redis --user lms ping | grep -q PONG"]
       interval: 10s
       timeout: 5s
       retries: 10

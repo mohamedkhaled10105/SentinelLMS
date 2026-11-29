@@ -136,7 +136,8 @@ DATABASES = {
         "CONN_HEALTH_CHECKS": True,
         "ATOMIC_REQUESTS": True,  # every request is one transaction (proposal 5.2)
         "OPTIONS": {
-            "sslmode": env("DB_SSLMODE", "prefer"),  # verify-full in prod (Phase 10)
+            "sslmode": env("DB_SSLMODE", "prefer"),  # verify-full against the internal CA (Phase 10)
+            **({"sslrootcert": env("DB_SSLROOTCERT", "")} if env("DB_SSLROOTCERT", "") else {}),
             "connect_timeout": 5,
             "application_name": "sentinel",
         },
@@ -178,9 +179,24 @@ def redis_url(db: int) -> str:
     return f"{REDIS_SCHEME}://{_REDIS_AUTH}{REDIS_HOST}:{REDIS_PORT}/{db}"
 
 
+# Phase 10: rediss:// with the server certificate verified against the internal CA (hostname too).
+TLS_CA = env("SENTINEL_TLS_CA", "")
+REDIS_TLS = (
+    {"ssl_ca_certs": TLS_CA, "ssl_cert_reqs": "required", "ssl_check_hostname": True}
+    if REDIS_SCHEME == "rediss" and TLS_CA
+    else {}
+)
 CACHES = {
-    "default": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": redis_url(0)},
-    "sessions": {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": redis_url(1)},
+    "default": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": redis_url(0),
+        "OPTIONS": REDIS_TLS,
+    },
+    "sessions": {
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": redis_url(1),
+        "OPTIONS": REDIS_TLS,
+    },
 }
 
 # Sessions live in Redis (proposal Section 3), never in a cookie.
@@ -330,6 +346,12 @@ SERVER_EMAIL = DEFAULT_FROM_EMAIL
 # --------------------------------------------------------------------------- Celery
 CELERY_BROKER_URL = redis_url(2)
 CELERY_RESULT_BACKEND = redis_url(3)
+if REDIS_TLS:
+    import ssl
+
+    _CELERY_TLS = {"ssl_cert_reqs": ssl.CERT_REQUIRED, "ssl_ca_certs": TLS_CA}
+    CELERY_BROKER_USE_SSL = _CELERY_TLS
+    CELERY_REDIS_BACKEND_USE_SSL = _CELERY_TLS
 CELERY_TASK_SERIALIZER = "json"  # never pickle
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_ACCEPT_CONTENT = ["json"]

@@ -86,6 +86,49 @@ def origin_tls(force: bool) -> None:
     print("  write  tls/origin.crt, tls/origin.key (self-signed, interim origin certificate)")
 
 
+INTERNAL = {  # server certificates for the data network, signed by the internal CA (Phase 10)
+    "db": "DNS:postgres,IP:172.30.2.10",
+    "redis": "DNS:redis,IP:172.30.2.20",
+}
+
+
+def internal_tls(force: bool) -> None:
+    """A small private CA for TLS inside the data network: Django and Celery verify PostgreSQL and
+    Redis against it (sslmode=verify-full, rediss://). The CA key never leaves ./secrets."""
+    tls = OUT / "tls"
+    tls.mkdir(exist_ok=True)
+    openssl = shutil.which("openssl")
+    if not openssl:
+        sys.exit("openssl not found")
+    ca_crt, ca_key = tls / "internal-ca.crt", tls / "internal-ca.key"
+    ec = ["-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-sha256", "-nodes"]
+    if force or not (ca_crt.exists() and ca_key.exists()):
+        subprocess.run(  # noqa: S603  # nosec B603 - fixed argv, no shell, no user input
+            [openssl, "req", "-x509", *ec, "-days", "1825", "-keyout", str(ca_key), "-out", str(ca_crt),
+             "-subj", "/CN=SentinelLMS internal CA",
+             "-addext", "basicConstraints=critical,CA:TRUE,pathlen:0",
+             "-addext", "keyUsage=critical,keyCertSign,cRLSign"],
+            check=True, capture_output=True,
+        )
+        os.chmod(ca_key, 0o600)
+        print("  write  tls/internal-ca.crt, tls/internal-ca.key")
+        force = True  # a new CA means new server certificates
+    for name, san in INTERNAL.items():
+        crt, key = tls / f"{name}.crt", tls / f"{name}.key"
+        if crt.exists() and key.exists() and not force:
+            print(f"  keep   tls/{name}.crt, tls/{name}.key")
+            continue
+        subprocess.run(  # noqa: S603  # nosec B603 - fixed argv, no shell, no user input
+            [openssl, "req", "-x509", *ec, "-days", "825", "-keyout", str(key), "-out", str(crt),
+             "-CA", str(ca_crt), "-CAkey", str(ca_key), "-subj", f"/CN={san.split(',')[0][4:]}",
+             "-addext", f"subjectAltName={san}", "-addext", "basicConstraints=critical,CA:FALSE",
+             "-addext", "keyUsage=critical,digitalSignature", "-addext", "extendedKeyUsage=serverAuth"],
+            check=True, capture_output=True,
+        )
+        os.chmod(key, 0o600)
+        print(f"  write  tls/{name}.crt, tls/{name}.key (signed by the internal CA)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--force", action="store_true")
@@ -101,6 +144,7 @@ def main() -> None:
     # HMAC key for blind indexes (searchable hash of encrypted values such as national_id).
     write("blind_index_key", secrets.token_urlsafe(48), args.force)
     dev_tls(args.force)
+    internal_tls(args.force)
     if args.origin:
         origin_tls(args.force)
 
