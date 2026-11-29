@@ -22,6 +22,7 @@ from django.utils import timezone
 
 from accounts.mfa import new_secret
 from accounts.models import MFADevice, RecoveryCode, User
+from assessments.models import Assignment, Quiz, QuizAttempt, QuizQuestion
 from content.models import CourseModule, Material
 from content.sanitise import clean_html
 from courses.models import Course, CourseOffering, Enrolment
@@ -38,6 +39,7 @@ ACCOUNTS = [
     ("DEMO-SECOFF", "Omar Security", "security_officer", "global", None, True),
     ("DEMO-HELP", "Hana Helpdesk", "helpdesk", "global", None, True),
     ("DEMO-REG", "Rami Registrar", "registrar", "global", None, True),
+    ("DEMO-EXAMS", "Eman Exams", "exams_officer", "global", None, True),
     ("DEMO-DEAN", "Dr Dina Dean", "dean", "faculty", "ENG", True),
     ("DEMO-HOD", "Dr Hassan Head", "head_of_department", "department", "CS", True),
     ("DEMO-LECT", "Dr Laila Lecturer", "lecturer", "offering", "KH6000CMD", True),
@@ -64,6 +66,7 @@ class Command(BaseCommand):
             offerings = self._organisation()
             creds = [self._account(row, offerings) for row in ACCOUNTS]
             self._content(offerings["KH6000CMD"])
+            self._assessments(offerings["KH6000CMD"])
         self.stdout.write(
             json.dumps(
                 {"accounts": creds, "offerings": {k: str(v.pk) for k, v in offerings.items()}}, indent=2
@@ -144,6 +147,64 @@ class Command(BaseCommand):
             position=1,
             defaults={"title": "Week 12: Exam revision", "release_at": timezone.now() + timedelta(days=30)},
         )
+
+    # ------------------------------------------------------------------ assessments
+    @staticmethod
+    def _assessments(offering) -> None:
+        now = timezone.now()
+        # Back to the baseline: hide assignments made by screenshot runs (soft delete keeps history)
+        # and give the demo quiz a fresh start.
+        Assignment.objects.filter(offering=offering, title__startswith="Screenshot run").delete()
+        Assignment.objects.get_or_create(
+            offering=offering,
+            title="Coursework 1: Threat model",
+            defaults={
+                "description": "Produce a STRIDE threat model of SentinelLMS (max. 2,000 words, PDF).",
+                "max_score": 100,
+                "weight": 50,
+                "due_at": now + timedelta(days=7),
+                "late_until": now + timedelta(days=8),
+            },
+        )
+        quiz, created = Quiz.objects.get_or_create(
+            offering=offering,
+            title="STRIDE quiz",
+            defaults={
+                "opens_at": now - timedelta(days=1),
+                "closes_at": now + timedelta(days=30),
+                "time_limit_minutes": 15,
+                "max_attempts": 1,
+                "max_score": 10,
+                "weight": 10,
+            },
+        )
+        if created:
+            for i, (kind, text, options, correct) in enumerate(
+                [
+                    (
+                        "single",
+                        "What does the T in STRIDE stand for?",
+                        ["Theft", "Tampering", "Tracing"],
+                        "2",
+                    ),
+                    (
+                        "multiple",
+                        "Which threats break confidentiality?",
+                        ["Information disclosure", "Denial of service", "Elevation of privilege"],
+                        ["1"],
+                    ),
+                    (
+                        "short",
+                        "Which attack does a strict Content Security Policy mainly limit?",
+                        [],
+                        ["XSS", "cross-site scripting"],
+                    ),
+                ]
+            ):
+                QuizQuestion.objects.create(
+                    quiz=quiz, position=i, type=kind, text=text, options=options, correct_answer=correct
+                )
+        QuizAttempt.objects.filter(quiz=quiz).delete()  # soft delete
 
     # ------------------------------------------------------------------ accounts
     def _account(self, row, offerings) -> dict:

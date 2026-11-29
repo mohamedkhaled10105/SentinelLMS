@@ -10,6 +10,29 @@
   {% if can_see_enrolments %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'courses:enrolments' offering.pk %}">Enrolments</a>{% endif %}
 </div>
 
+{% if can_read_assessments %}
+<section class="card mb-4">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <h2 class="h5 mb-0">Assessments</h2>
+    {% if can_manage_assessments %}<div class="d-flex gap-1">
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'assessments:assignment_add' offering.pk %}">Add assignment</a>
+      <a class="btn btn-outline-primary btn-sm" href="{% url 'assessments:quiz_add' offering.pk %}">Add quiz</a>
+    </div>{% endif %}
+  </div>
+  <ul class="list-group list-group-flush">
+  {% for a in assignments %}
+    <li class="list-group-item"><a href="{% url 'assessments:assignment' a.pk %}">{{ a.title }}</a> <span class="badge text-bg-light">Assignment</span>
+      <span class="small text-body-secondary">due {{ a.due_at|date:"d M Y H:i" }} UTC · {{ a.weight }}%</span>{% if a.is_locked %} <span class="badge text-bg-dark">Grades locked</span>{% endif %}</li>
+  {% endfor %}
+  {% for q in quizzes %}
+    <li class="list-group-item"><a href="{% url 'assessments:quiz' q.pk %}">{{ q.title }}</a> <span class="badge text-bg-light">Quiz</span>
+      <span class="small text-body-secondary">{{ q.opens_at|date:"d M H:i" }} to {{ q.closes_at|date:"d M Y H:i" }} UTC · {{ q.time_limit_minutes }} min · {{ q.weight }}%</span>{% if q.is_locked %} <span class="badge text-bg-dark">Grades locked</span>{% endif %}</li>
+  {% endfor %}
+  {% if not assignments and not quizzes %}<li class="list-group-item small text-body-secondary">No assessments yet.</li>{% endif %}
+  </ul>
+</section>
+{% endif %}
+
 {% if not can_read_materials %}
   <p class="text-body-secondary">Your role does not include course materials.</p>
 {% else %}

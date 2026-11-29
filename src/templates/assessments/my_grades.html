@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}My grades · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">My grades</h1>
+<p class="text-body-secondary">Only grades your lecturer has released appear here.</p>
+<table class="table table-sm align-middle">
+  <thead><tr><th>Course</th><th>Assessment</th><th>Grade</th><th>Feedback</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for g in grades %}{% with item=g.assignment|default:g.quiz %}
+  <tr><td>{{ item.offering.course.code }}</td><td>{{ item.title }}</td><td>{{ g.score }} / {{ item.max_score }}</td>
+    <td class="small">{{ g.feedback|linebreaksbr }}</td><td>{% if g.status == "locked" %}Final{% else %}Released{% endif %}</td></tr>
+  {% endwith %}{% empty %}<tr><td colspan="5" class="text-body-secondary">No released grades yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

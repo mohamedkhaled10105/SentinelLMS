@@ -2,10 +2,9 @@
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; }
 
-/* Forms rendered by Django (no per-widget classes needed) */
-.sentinel-form input:not([type="checkbox"]):not([type="hidden"]),
-.sentinel-form select,
-.sentinel-form textarea {
+/* Forms rendered by Django (no per-widget classes needed). :where() keeps the specificity low so
+   the small width helpers below can override it. */
+.sentinel-form :where(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
   display: block; width: 100%; padding: .375rem .75rem; font-size: 1rem;
   border: var(--bs-border-width) solid var(--bs-border-color); border-radius: var(--bs-border-radius);
   background-color: var(--bs-body-bg); color: var(--bs-body-color);
@@ -13,4 +12,11 @@ body { display: flex; flex-direction: column; }
 .sentinel-form label { display: block; margin-bottom: .25rem; }
 .sentinel-form .form-check label { display: inline; }
 .sentinel-form input:focus, .sentinel-form select:focus, .sentinel-form textarea:focus { outline: 0; border-color: #86b7fe; box-shadow: 0 0 0 .25rem rgba(13, 110, 253, .25); }
-.sentinel-form input[type="checkbox"] { margin-right: .4rem; }
+.sentinel-form input[type="checkbox"], .sentinel-form input[type="radio"] { margin-right: .4rem; }
+
+/* Layout helpers (instead of inline style attributes, which the CSP blocks) */
+.form-narrow { max-width: 44rem; }
+.sentinel-form .field-inline { display: inline-block; }
+.w-score { width: 7rem; }
+.w-reason { width: 11rem; }
+.w-text { width: 16rem; }

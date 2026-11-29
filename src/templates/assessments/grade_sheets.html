@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Grade sheets · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Grade sheets to lock</h1>
+<p class="text-body-secondary">Sheets approved by a Head of Department. Locking makes every grade final; later changes need a request, an endorsement and Registrar approval. Marks are not shown here.</p>
+<table class="table table-sm align-middle">
+  <thead><tr><th>Course</th><th>Assessment</th><th>Grades</th><th>Approved</th><th></th></tr></thead>
+  <tbody>
+  {% for s in sheets %}
+  <tr><td>{{ s.item.offering.course.code }} {{ s.item.offering.term.code }} {{ s.item.offering.section }}</td>
+    <td>{{ s.item.title }} <span class="badge text-bg-light">{{ s.kind|capfirst }}</span></td><td>{{ s.grades }}</td>
+    <td class="small">{{ s.item.sheet_approved_at|date:"d M Y H:i" }} by {{ s.item.sheet_approved_by.name }}</td>
+    <td>{% if s.item.is_locked %}<span class="badge text-bg-dark">Locked {{ s.item.sheet_locked_at|date:"d M Y" }}</span>{% else %}
+      <form method="post" class="m-0">{% csrf_token %}<input type="hidden" name="kind" value="{{ s.kind }}"><input type="hidden" name="pk" value="{{ s.item.pk }}"><button class="btn btn-dark btn-sm" type="submit">Lock</button></form>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-body-secondary">No approved grade sheets.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

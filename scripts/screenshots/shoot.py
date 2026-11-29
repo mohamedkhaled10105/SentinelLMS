@@ -343,7 +343,118 @@ def phase5(s: Shooter):
     s.shot(sec, "05-malware-alert-email", full_page=False)
 
 
-PHASES = {"phase3": phase3, "phase4": phase4, "phase5": phase5}
+def _gradebook_row(p, uid: str):
+    return p.locator("tr", has_text=uid)
+
+
+def phase6(s: Shooter):
+    title = f"Screenshot run {time.strftime('%H%M')}: security report"
+    due = time.strftime("%Y-%m-%dT%H:%M", time.gmtime(time.time() + 2 * 86400))
+
+    # Lecturer creates an assignment
+    lect = s.session("DEMO-LECT")
+    lect.goto(f"{BASE}/assess/{OFFERINGS['KH6000CMD']}/assignments/add/")
+    lect.fill("#id_title", title)
+    lect.fill("#id_max_score", "100")
+    lect.fill("#id_weight", "40")
+    lect.fill("#id_due_at", due)
+    lect.click("form.sentinel-form button[type=submit]")
+    lect.wait_for_load_state("networkidle")
+    assignment_url = lect.url
+
+    # 01: the student submits; the server records the time and gives a signed receipt
+    st = s.session("DEMO-STU1")
+    st.goto(assignment_url)
+    st.set_input_files(
+        "#id_upload",
+        files=[{"name": "threat-model.pdf", "mimeType": "application/pdf", "buffer": PDF_SAMPLE}],
+    )
+    st.click("form.sentinel-form button[type=submit]")
+    st.wait_for_load_state("networkidle")
+    for _ in range(30):
+        if "Scanned: clean" in st.content():
+            break
+        time.sleep(3)
+        st.goto(assignment_url)
+    s.shot(st, "01-submission-receipt")
+
+    # 02 + 03: the receipt verifies; one changed character breaks it
+    receipt = st.input_value("#receipt")
+    st.goto(f"{BASE}/assess/receipts/verify/")
+    st.fill("#id_token", receipt)
+    st.click("form.sentinel-form button[type=submit]")
+    st.wait_for_load_state("networkidle")
+    s.shot(st, "02-receipt-valid", full_page=False)
+    st.goto(f"{BASE}/assess/receipts/verify/")
+    tampered = receipt[:-2] + ("A" if receipt[-2] != "A" else "B") + receipt[-1]
+    st.fill("#id_token", tampered)
+    st.click("form.sentinel-form button[type=submit]")
+    st.wait_for_load_state("networkidle")
+    s.shot(st, "03-receipt-tampered", full_page=False)
+
+    # 04: the TA drafts a grade; there is no release button for a TA
+    ta = s.session("DEMO-TA")
+    ta.goto(assignment_url)
+    ta.click("text=Submissions and grades")
+    ta.wait_for_load_state("networkidle")
+    gradebook_url = ta.url
+    row = _gradebook_row(ta, "DEMO-STU1")
+    row.locator("input[name=score]").fill("64")
+    row.locator("input[name=feedback]").fill("Good STRIDE coverage; mitigations need more detail.")
+    row.get_by_role("button", name="Save").click()
+    ta.wait_for_load_state("networkidle")
+    s.shot(ta, "04-ta-draft-no-release")
+
+    # 05: the Lecturer releases; only now the student sees the grade
+    lect.goto(gradebook_url)
+    lect.click("text=Release draft grades to students")
+    lect.wait_for_load_state("networkidle")
+    st.goto(f"{BASE}/assess/my-grades/")
+    s.shot(st, "05-student-sees-released-grade", full_page=False)
+
+    # 06: the Head of Department approves; the Examinations Officer locks (counts only, no marks)
+    hod = s.session("DEMO-HOD")
+    hod.goto(gradebook_url)
+    hod.click("text=Approve the final grade sheet")
+    hod.wait_for_load_state("networkidle")
+    exams = s.session("DEMO-EXAMS")
+    exams.goto(f"{BASE}/assess/grade-sheets/")
+    exams.locator("tr", has_text=title).get_by_role("button", name="Lock").click()
+    exams.wait_for_load_state("networkidle")
+    s.shot(exams, "06-grade-sheet-locked", full_page=False)
+
+    # 07: change after lock: Lecturer requests, HoD endorses, the Registrar sees it for approval
+    lect.goto(gradebook_url)
+    row = _gradebook_row(lect, "DEMO-STU1")
+    row.locator("input[name=new_score]").fill("68")
+    row.locator("input[name=reason]").fill("Appeal upheld: section 3 was marked against the wrong brief")
+    row.get_by_role("button", name="Request change").click()
+    lect.wait_for_load_state("networkidle")
+    hod.goto(f"{BASE}/assess/grade-changes/")
+    hod.locator("tr", has_text=title[:20]).get_by_role("button", name="Endorse").first.click()
+    hod.wait_for_load_state("networkidle")
+    reg = s.session("DEMO-REG")
+    reg.goto(f"{BASE}/assess/grade-changes/")
+    s.shot(reg, "07-registrar-approves-change", full_page=False)
+    reg.get_by_role("button", name="Approve").first.click()
+    reg.wait_for_load_state("networkidle")
+
+    # 08: every step is in the hash-chained audit log
+    sec = s.session("DEMO-SECOFF")
+    sec.goto(f"{BASE}/access/security/")
+    sec.locator("h2:has-text('Audit log')").scroll_into_view_if_needed()
+    s.shot(sec, "08-audit-grade-workflow", clip_selector="h2:has-text('Audit log') + table", max_height=520)
+
+    # 09: a quiz attempt: questions only, no answers, server deadline shown
+    st.goto(_course_url("KH6000CMD"))
+    st.click("text=STRIDE quiz")
+    st.wait_for_load_state("networkidle")
+    st.get_by_role("button", name="Start or continue").click()
+    st.wait_for_load_state("networkidle")
+    s.shot(st, "09-quiz-attempt")
+
+
+PHASES = {"phase3": phase3, "phase4": phase4, "phase5": phase5, "phase6": phase6}
 
 if __name__ == "__main__":
     phase = sys.argv[1]

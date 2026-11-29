@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} · attempt {{ attempt.attempt_number }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">{{ quiz.title }}</h1>
+<div class="alert alert-warning" role="status">The server stops accepting answers at <strong>{{ attempt.deadline_at|date:"H:i:s" }} UTC</strong> (it is {{ now|date:"H:i:s" }} UTC now). Answers sent later are not accepted.</div>
+<form method="post" class="sentinel-form">{% csrf_token %}
+{% for q in questions %}
+  <fieldset class="mb-4">
+    <legend class="h6">{{ forloop.counter }}. {{ q.text }}</legend>
+    {% if q.type == "single" %}{% for n, o in q.options %}<div class="form-check"><input class="form-check-input" type="radio" name="q_{{ q.id }}" id="q_{{ q.id }}_{{ n }}" value="{{ n }}"><label class="form-check-label" for="q_{{ q.id }}_{{ n }}">{{ o }}</label></div>{% endfor %}
+    {% elif q.type == "multiple" %}{% for n, o in q.options %}<div class="form-check"><input class="form-check-input" type="checkbox" name="q_{{ q.id }}" id="q_{{ q.id }}_{{ n }}" value="{{ n }}"><label class="form-check-label" for="q_{{ q.id }}_{{ n }}">{{ o }}</label></div>{% endfor %}
+    {% else %}<input name="q_{{ q.id }}" maxlength="500" aria-label="Answer to question {{ forloop.counter }}">{% endif %}
+  </fieldset>
+{% endfor %}
+  <button class="btn btn-primary" type="submit">Submit answers</button>
+</form>
+{% endblock %}

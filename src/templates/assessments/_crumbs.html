@@ -1,0 +1,1 @@
+<nav aria-label="breadcrumb"><ol class="breadcrumb small"><li class="breadcrumb-item"><a href="{% url 'courses:mine' %}">My courses</a></li><li class="breadcrumb-item"><a href="{% url 'courses:detail' offering.pk %}">{{ offering.course.code }}</a></li>{% if here %}<li class="breadcrumb-item active" aria-current="page">{{ here }}</li>{% endif %}</ol></nav>

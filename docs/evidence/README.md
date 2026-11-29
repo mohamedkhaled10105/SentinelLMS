@@ -63,3 +63,19 @@ Taken automatically by `scripts/screenshots/shoot.py phase5` against the real Cl
 | `03-scan-results.png` | ClamAV results: the PDF is "Scanned: clean" and downloadable; the EICAR test virus is "Blocked: malware detected", deleted from quarantine and cannot be downloaded. |
 | `04-malware-security-event.png` | Security console: "Malware detected in upload" recorded as a critical security event against the uploading account. |
 | `05-malware-alert-email.png` | The automatic alert e-mail to the Information Security Officer (captured by Mailpit in development): signature, uploader and SHA-256, with no file content. |
+
+## phase6/ (assessments and grade workflow, 29 Nov 2026)
+
+Taken automatically by `scripts/screenshots/shoot.py phase6` (seven demo accounts, one run).
+
+| File | Caption |
+|---|---|
+| `01-submission-receipt.png` | A student's submission: time set by the server, file scanned clean, SHA-256 fingerprint and a receipt code signed by SentinelLMS. |
+| `02-receipt-valid.png` | The receipt verifies: student, assignment, server time and file fingerprint, confirmed by the signature and the stored submission. |
+| `03-receipt-tampered.png` | The same receipt with one character changed is rejected, so a receipt cannot be forged or edited. |
+| `04-ta-draft-no-release.png` | The Teaching Assistant drafts a grade; there is no release button for a TA (separation of duties), and drafts are invisible to the student. |
+| `05-student-sees-released-grade.png` | Only after the Lecturer releases it does the student see the grade and feedback, and only their own. |
+| `06-grade-sheet-locked.png` | The Examinations Officer locks a sheet the Head of Department approved; the page shows counts only, never marks. |
+| `07-registrar-approves-change.png` | A change to a locked grade: requested by the Lecturer with a reason, endorsed by the Head of Department, waiting for the Registrar's approval. |
+| `08-audit-grade-workflow.png` | The hash-chained audit log records every step: submission, receipt checks, draft, release, sheet approval, lock, change request, endorsement and approval. |
+| `09-quiz-attempt.png` | A quiz attempt: only questions and options reach the browser (no answers), and the deadline is kept on the server. |

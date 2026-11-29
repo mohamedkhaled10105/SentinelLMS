@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ quiz.title }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+{% include "assessments/_crumbs.html" with here=quiz.title %}
+<h1 class="h3">{{ quiz.title }}</h1>
+<p class="text-body-secondary">Open {{ quiz.opens_at|date:"d M Y H:i" }} to {{ quiz.closes_at|date:"d M Y H:i" }} UTC · {{ quiz.time_limit_minutes }} minutes · {{ quiz.max_attempts }} attempt{{ quiz.max_attempts|pluralize }} · maximum {{ quiz.max_score }} · weight {{ quiz.weight }}%</p>
+<div class="d-flex gap-2 mb-3">
+  {% if can_grade %}<a class="btn btn-primary btn-sm" href="{% url 'assessments:gradebook' 'quiz' quiz.pk %}">Results and grades</a>{% endif %}
+  {% if question_form %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'assessments:quiz_edit' quiz.pk %}">Edit settings</a>{% endif %}
+</div>
+
+{% if can_attempt %}
+<section class="card mb-3"><div class="card-body">
+  <h2 class="h5">Your attempts</h2>
+  {% for a in attempts %}<p class="mb-1">Attempt {{ a.attempt_number }}: {% if a.submitted_at %}submitted {{ a.submitted_at|date:"d M H:i" }} UTC{% else %}in progress (ends {{ a.deadline_at|date:"H:i" }} UTC){% endif %}</p>{% empty %}<p class="mb-1">No attempts yet.</p>{% endfor %}
+  {% if own_grade %}<div class="alert alert-info mt-2 mb-2">Grade: <strong>{{ own_grade.score }} / {{ quiz.max_score }}</strong></div>{% endif %}
+  {% if state == "open" and attempts_left %}
+    <form method="post" action="{% url 'assessments:quiz_start' quiz.pk %}" class="mt-2">{% csrf_token %}<button class="btn btn-primary" type="submit">Start or continue ({{ attempts_left }} left)</button></form>
+  {% elif state == "not_open" %}<p class="text-body-secondary mb-0">The quiz is not open yet.</p>
+  {% elif state == "closed" %}<p class="text-body-secondary mb-0">The quiz is closed.</p>{% endif %}
+</div></section>
+{% endif %}
+
+{% if questions is not None %}
+<h2 class="h5">Questions (staff only: includes the correct answers)</h2>
+<ol>
+{% for q in questions %}
+  <li class="mb-2">{{ q.text }} <span class="badge text-bg-light">{{ q.get_type_display }}</span> <span class="small">({{ q.points }} pt)</span>
+    {% if q.options %}<ol class="small">{% for o in q.options %}<li>{{ o }}</li>{% endfor %}</ol>{% endif %}
+    <div class="small text-success">Correct: {{ q.correct_answer }}</div></li>
+{% empty %}<li class="list-unstyled text-body-secondary">No questions yet.</li>{% endfor %}
+</ol>
+{% if question_form %}
+<h3 class="h6 mt-4">Add a question</h3>
+<form method="post" class="sentinel-form form-narrow">{% csrf_token %}
+  {% include "accounts/_form.html" with form=question_form %}
+  <button class="btn btn-primary" type="submit">Add question</button>
+</form>
+{% else %}<p class="small text-body-secondary">Students have attempted this quiz, so its questions can no longer change.</p>{% endif %}
+{% endif %}
+{% endblock %}

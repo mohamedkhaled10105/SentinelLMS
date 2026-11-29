@@ -3,7 +3,7 @@
 {% block content %}
 <h1 class="h3">{% if editing %}Edit material{% else %}Add material{% endif %}: {{ module.title }}</h1>
 <p class="text-body-secondary small">A text page, an external https:// link, or a file. Fill in only the part that matches the type.</p>
-<form method="post" enctype="multipart/form-data" class="sentinel-form" style="max-width: 44rem">{% csrf_token %}
+<form method="post" enctype="multipart/form-data" class="sentinel-form form-narrow">{% csrf_token %}
   {% include "accounts/_form.html" %}
   <button class="btn btn-primary" type="submit">Save</button>
   <a class="btn btn-link" href="{% url 'courses:detail' offering.pk %}">Cancel</a>

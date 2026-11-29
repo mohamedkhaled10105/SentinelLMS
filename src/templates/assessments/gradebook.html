@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Grades · {{ item.title }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+{% include "assessments/_crumbs.html" with here=item.title %}
+<h1 class="h3">Grades: {{ item.title }}</h1>
+<p class="small">
+  {% if item.is_locked %}<span class="badge text-bg-dark">Locked {{ item.sheet_locked_at|date:"d M Y" }}</span> changes need a request, Head of Department endorsement and Registrar approval.
+  {% elif item.sheet_approved_at %}<span class="badge text-bg-success">Approved by the Head of Department</span> waiting for the Examinations Officer to lock it.
+  {% else %}<span class="badge text-bg-secondary">Open</span> draft grades are invisible to students until the Lecturer releases them.{% endif %}
+</p>
+<div class="d-flex gap-2 mb-3">
+  {% if kind == "quiz" and can_draft %}<form method="post" class="m-0">{% csrf_token %}<input type="hidden" name="action" value="import_quiz"><button class="btn btn-outline-primary btn-sm" type="submit">Import best quiz scores as drafts</button></form>{% endif %}
+  {% if can_release %}<form method="post" class="m-0">{% csrf_token %}<input type="hidden" name="action" value="release"><button class="btn btn-success btn-sm" type="submit">Release draft grades to students</button></form>{% endif %}
+  {% if can_approve %}<form method="post" class="m-0">{% csrf_token %}<input type="hidden" name="action" value="approve"><button class="btn btn-success btn-sm" type="submit">Approve the final grade sheet</button></form>{% endif %}
+</div>
+<table class="table table-sm align-middle">
+  <thead><tr><th>Student</th>{% if kind == "assignment" %}<th>Submission</th>{% else %}<th>Best attempt</th>{% endif %}<th>Grade</th><th>Status</th><th>{% if can_draft %}Mark{% elif can_request %}Change after lock{% endif %}</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.student.name }}<br><span class="small text-body-secondary">{{ r.student.university_id }}</span></td>
+    {% if kind == "assignment" %}<td class="small">{% if r.submission %}{% if can_submissions and r.submission.file.is_downloadable %}<a href="{% url 'assessments:submission_download' r.submission.pk %}">{{ r.submission.file.original_name }}</a>{% else %}{{ r.submission.file.original_name }} ({{ r.submission.file.get_scan_status_display }}){% endif %}<br>{{ r.submission.submitted_at|date:"d M H:i" }}{% if r.submission.is_late %} <span class="badge text-bg-warning">Late</span>{% endif %}{% else %}<span class="text-body-secondary">none</span>{% endif %}</td>
+    {% else %}<td>{{ r.best|default:"-" }}</td>{% endif %}
+    <td>{% if r.grade %}{{ r.grade.score }} / {{ item.max_score }}{% else %}-{% endif %}</td>
+    <td>{% if r.grade %}{{ r.grade.get_status_display }}{% if r.grade.change_requested_by %} <span class="badge text-bg-warning">Change pending</span>{% endif %}{% endif %}</td>
+    <td>
+      {% if can_draft and r.grade.status != "locked" %}
+      <form method="post" class="sentinel-form d-flex flex-wrap gap-1 align-items-start m-0">{% csrf_token %}
+        <input type="hidden" name="action" value="save"><input type="hidden" name="student" value="{{ r.student.pk }}">
+        <input name="score" type="number" step="0.01" min="0" max="{{ item.max_score }}" value="{{ r.grade.score|default_if_none:'' }}" required class="field-inline w-score" aria-label="Score for {{ r.student.university_id }}">
+        <input name="feedback" value="{{ r.grade.feedback|default:'' }}" placeholder="Feedback" class="field-inline w-text" aria-label="Feedback for {{ r.student.university_id }}">
+        {% if r.grade.status == "released" %}<input name="reason" placeholder="Reason for change" class="field-inline w-reason" aria-label="Reason for changing a released grade">{% endif %}
+        <button class="btn btn-outline-primary btn-sm" type="submit">Save</button>
+      </form>
+      {% elif can_request and r.grade and not r.grade.change_requested_by %}
+      <form method="post" action="{% url 'assessments:grade_change' r.grade.pk 'request' %}" class="sentinel-form d-flex gap-1 m-0">{% csrf_token %}
+        <input name="new_score" type="number" step="0.01" min="0" max="{{ item.max_score }}" required class="field-inline w-score" aria-label="Corrected score for {{ r.student.university_id }}">
+        <input name="reason" required placeholder="Reason" class="field-inline w-text" aria-label="Reason">
+        <button class="btn btn-outline-warning btn-sm" type="submit">Request change</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% empty %}<tr><td colspan="5" class="text-body-secondary">No enrolled students.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

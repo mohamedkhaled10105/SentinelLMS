@@ -71,6 +71,7 @@ def offering_detail(request, pk):
     access.require(request, "offering.read", offering)
     can_read_materials = access.has_perm(request.user, "material.read", offering)
     user = request.user
+    can_read_assessments = access.has_perm(user, "assessment.read", offering)
     return render(
         request,
         "courses/offering.html",
@@ -84,6 +85,10 @@ def offering_detail(request, pk):
             "can_see_enrolments": access.has_perm(user, "enrolment.read", offering),
             "staff": offering.staff.select_related("user").order_by("staff_role", "user__name"),
             "now": timezone.now(),
+            "can_read_assessments": can_read_assessments,
+            "can_manage_assessments": access.has_perm(user, "assessment.manage", offering),
+            "assignments": offering.assignments.order_by("due_at") if can_read_assessments else [],
+            "quizzes": offering.quizzes.order_by("opens_at") if can_read_assessments else [],
         },
     )
 

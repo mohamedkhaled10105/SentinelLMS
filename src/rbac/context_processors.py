@@ -30,6 +30,12 @@ def nav(request):
             "security": access.has_perm(user, "security_event.read", access.INSTITUTION),
             "admin": user.is_staff,
             "courses": access.has_any(user, "offering.read"),
+            "my_grades": access.has_any(user, "grade.read_own"),
+            "grade_sheets": access.has_perm(user, "grade_sheet.lock", access.INSTITUTION),
+            "grade_changes": any(
+                access.has_any(user, p)
+                for p in ("grade_change.request", "grade_change.endorse", "grade_change.approve")
+            ),
             "course_admin": any(
                 access.has_any(user, p) for p in ("course.propose", "course.approve", "offering.create")
             ),

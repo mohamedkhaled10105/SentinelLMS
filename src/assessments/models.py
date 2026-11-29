@@ -18,7 +18,28 @@ from core.models import BaseModel, SoftDeleteModel
 SCORE = {"max_digits": 6, "decimal_places": 2}
 
 
-class Assignment(SoftDeleteModel):
+class GradeSheet(models.Model):
+    """The grade sheet of one assessment item (Phase 6): the Head of Department approves it and the
+    Examinations Officer locks it. Stored on the item itself, so no extra table is needed."""
+
+    sheet_approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    sheet_approved_at = models.DateTimeField(null=True, blank=True)
+    sheet_locked_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    sheet_locked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        abstract = True
+
+    @property
+    def is_locked(self) -> bool:
+        return self.sheet_locked_at is not None
+
+
+class Assignment(GradeSheet, SoftDeleteModel):
     offering = models.ForeignKey(
         "courses.CourseOffering", on_delete=models.PROTECT, related_name="assignments"
     )
@@ -43,6 +64,9 @@ class Assignment(SoftDeleteModel):
                 name="assignments_late_after_due",
             ),
         ]
+
+    def __str__(self) -> str:
+        return self.title
 
 
 class Submission(SoftDeleteModel):
@@ -69,7 +93,7 @@ class Submission(SoftDeleteModel):
         ]
 
 
-class Quiz(SoftDeleteModel):
+class Quiz(GradeSheet, SoftDeleteModel):
     offering = models.ForeignKey("courses.CourseOffering", on_delete=models.PROTECT, related_name="quizzes")
     title = models.CharField(max_length=200)
     opens_at = models.DateTimeField()
@@ -96,6 +120,9 @@ class Quiz(SoftDeleteModel):
                 condition=models.Q(weight__gte=0, weight__lte=100), name="quizzes_weight_range"
             ),
         ]
+
+    def __str__(self) -> str:
+        return self.title
 
 
 class QuizQuestionType(models.TextChoices):
@@ -183,6 +210,17 @@ class Grade(SoftDeleteModel):
     )
     released_at = models.DateTimeField(null=True, blank=True)
     locked_at = models.DateTimeField(null=True, blank=True)
+    # A pending change to a LOCKED grade (proposal 2.4): the Lecturer requests, the Head of
+    # Department endorses, the Registrar approves. Only the approved change is written to the
+    # insert-only grade_changes history; until then it waits here.
+    change_new_score = models.DecimalField(**SCORE, null=True, blank=True)
+    change_reason = models.TextField(blank=True)
+    change_requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
+    change_endorsed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True, related_name="+"
+    )
 
     class Meta:
         db_table = "grades"
@@ -208,6 +246,16 @@ class Grade(SoftDeleteModel):
             models.CheckConstraint(
                 condition=~models.Q(status="locked") | models.Q(locked_at__isnull=False),
                 name="grades_lock_recorded",
+            ),
+            # Change requests exist only for locked grades, and nobody endorses their own request.
+            models.CheckConstraint(
+                condition=models.Q(change_requested_by__isnull=True) | models.Q(status="locked"),
+                name="grades_change_only_when_locked",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(change_endorsed_by__isnull=True)
+                | ~models.Q(change_endorsed_by=models.F("change_requested_by")),
+                name="grades_no_self_endorsement",
             ),
             models.UniqueConstraint(
                 fields=["student", "assignment"],

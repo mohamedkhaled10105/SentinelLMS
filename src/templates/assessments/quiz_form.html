@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Quiz · {{ offering.course.code }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+{% include "assessments/_crumbs.html" with here="Quiz" %}
+<h1 class="h3">{% if form.instance.title %}Edit quiz{% else %}New quiz{% endif %}</h1>
+<form method="post" class="sentinel-form form-narrow">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button class="btn btn-primary" type="submit">Save</button>
+  <a class="btn btn-link" href="{% url 'courses:detail' offering.pk %}">Cancel</a>
+</form>
+{% endblock %}

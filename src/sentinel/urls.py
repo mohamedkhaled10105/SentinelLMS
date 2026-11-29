@@ -23,6 +23,7 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     path("access/", include("rbac.urls")),
     path("courses/", include("courses.urls")),
+    path("assess/", include("assessments.urls")),
     # The admin lives on an unguessable path AND is blocked at the public Nginx;
     # it is reachable only through the localhost-only listener over the SSH tunnel (Phase 10).
     path(settings.ADMIN_URL, admin.site.urls),

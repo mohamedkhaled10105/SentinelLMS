@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Grade-change requests · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Changes to locked grades</h1>
+<p class="text-body-secondary">Three people for every change: the Lecturer requests, the Head of Department endorses, the Registrar approves. Nobody can act on their own request, and approved changes are kept permanently in the grade history.</p>
+<table class="table table-sm align-middle">
+  <thead><tr><th>Course / assessment</th><th>Student</th><th>Score</th><th>Reason</th><th>Requested / endorsed</th><th></th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td>{{ r.item.offering.course.code }}<br><span class="small">{{ r.item.title }}</span></td>
+    <td>{{ r.grade.student.university_id }}</td>
+    <td>{{ r.grade.score }} &rarr; <strong>{{ r.grade.change_new_score }}</strong></td>
+    <td class="small">{{ r.grade.change_reason }}</td>
+    <td class="small">{{ r.grade.change_requested_by.name }}<br>{% if r.grade.change_endorsed_by %}{{ r.grade.change_endorsed_by.name }}{% else %}<span class="text-body-secondary">not yet endorsed</span>{% endif %}</td>
+    <td>
+      {% if r.can_endorse %}<form method="post" action="{% url 'assessments:grade_change' r.grade.pk 'endorse' %}" class="m-0 mb-1">{% csrf_token %}<button class="btn btn-success btn-sm" type="submit">Endorse</button></form>{% endif %}
+      {% if r.can_approve %}<form method="post" action="{% url 'assessments:grade_change' r.grade.pk 'approve' %}" class="m-0 mb-1">{% csrf_token %}<button class="btn btn-success btn-sm" type="submit">Approve</button></form>{% endif %}
+      {% if r.can_endorse or r.can_approve %}<form method="post" action="{% url 'assessments:grade_change' r.grade.pk 'reject' %}" class="sentinel-form d-flex gap-1 m-0">{% csrf_token %}<input name="reason" required placeholder="Reason" class="field-inline w-reason" aria-label="Reason for rejecting"><button class="btn btn-outline-danger btn-sm" type="submit">Reject</button></form>{% endif %}
+    </td></tr>
+  {% empty %}<tr><td colspan="6" class="text-body-secondary">No pending requests in your scope.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

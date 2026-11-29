@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Verify a receipt · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Verify a submission receipt</h1>
+<p class="text-body-secondary">A receipt is signed by SentinelLMS. If even one character is changed, verification fails.</p>
+<form method="post" class="sentinel-form form-narrow">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button class="btn btn-primary" type="submit">Verify</button>
+</form>
+{% if result %}
+<div class="alert alert-success mt-3" role="status"><strong>Valid receipt.</strong><br>
+  Student {{ result.u }} submitted to "{{ result.submission.assignment.title }}" ({{ result.submission.assignment.offering.course.code }})
+  at {{ result.t }} UTC{% if result.l %} (late){% endif %}.<br>
+  File SHA-256: <code>{{ result.h }}</code></div>
+{% endif %}
+{% endblock %}
