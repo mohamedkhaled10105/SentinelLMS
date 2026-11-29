@@ -19,9 +19,11 @@ x-dev-env: &dev-env
 services:
   nginx:
     ports: ["127.0.0.1:8443:8443"]   # loopback only: never reachable from the Wi-Fi/LAN
-    environment:
-      SERVER_NAME: localhost
-      HSTS_HEADER: ""                # no HSTS on localhost (it would pin every local project to HTTPS)
+    build:
+      args:
+        SERVER_NAME: localhost
+        HSTS_HEADER: ""              # no HSTS on localhost (it would pin every local project to HTTPS)
+    image: sentinellms-nginx:dev
 
   web:
     build: { context: ., dockerfile: docker/app/Dockerfile, target: dev }

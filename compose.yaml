@@ -102,43 +102,24 @@ services:
 
   nginx:
     <<: *hardening
-    # Exception to read_only: the ModSecurity image renders its templates, copies its config and
-    # edits crs-setup.conf at start-up. Phase 10 replaces this with our own image that bakes the
-    # rendered config in at build time, so Nginx can run read-only too.
-    read_only: false
-    image: owasp/modsecurity-crs:${MODSEC_IMAGE_TAG:-nginx-alpine}
+    # Phase 10: our own image (docker/nginx/Dockerfile) renders the ModSecurity/CRS and Nginx
+    # configuration at build time, so the edge runs with a read-only root filesystem (R18).
+    build:
+      context: ./docker/nginx
+      args:
+        MODSEC_IMAGE_TAG: ${MODSEC_IMAGE_TAG:-nginx-alpine}
+        SERVER_NAME: ${SENTINEL_HOSTNAME:-localhost}
+        DJANGO_ADMIN_URL: ${DJANGO_ADMIN_URL:-sentinel-admin/}
+        TRUSTED_EDGE_PROXY: 172.30.0.30          # cloudflared (Nginx trusts CF-Connecting-IP only from it)
+        HSTS_HEADER: "max-age=31536000; includeSubDomains; preload"
+    image: sentinellms-nginx:${APP_TAG:-latest}
+    tmpfs: ["/tmp:uid=101,gid=101,mode=0700", "/var/cache/nginx:uid=101,gid=101,mode=0700", "/var/log/modsecurity:uid=101,gid=101,mode=0700"]
     networks:
       edge: { ipv4_address: 172.30.0.20 }
       app:  { ipv4_address: 172.30.1.10 }
     depends_on:
       web: { condition: service_healthy }
     secrets: [tls_cert, tls_key]
-    environment:
-      SERVER_NAME: ${SENTINEL_HOSTNAME:-localhost}
-      DJANGO_ADMIN_URL: ${DJANGO_ADMIN_URL:-sentinel-admin/}
-      TRUSTED_EDGE_PROXY: 172.30.0.30          # cloudflared (Nginx trusts CF-Connecting-IP only from it)
-      HSTS_HEADER: "max-age=31536000; includeSubDomains; preload"
-      # ModSecurity v3 + OWASP CRS 4 (image variables)
-      MODSEC_RULE_ENGINE: "On"
-      PARANOIA: "1"                # raised to 2 after tuning (Phase 10)
-      BLOCKING_PARANOIA: "1"
-      ANOMALY_INBOUND: "5"
-      ANOMALY_OUTBOUND: "4"
-      ALLOWED_METHODS: "GET HEAD POST OPTIONS"
-      MODSEC_REQ_BODY_LIMIT: "27262976"          # 26 MB: 25 MB upload + form overhead
-      MODSEC_REQ_BODY_NOFILES_LIMIT: "2621440"
-      MAX_FILE_SIZE: "26214400"
-      MODSEC_AUDIT_ENGINE: "RelevantOnly"
-      MODSEC_AUDIT_LOG_FORMAT: "JSON"
-      MODSEC_AUDIT_LOG: "/dev/stdout"
-      MODSEC_RESP_BODY_ACCESS: "Off"
-      ACCESSLOG: /dev/stdout
-      ERRORLOG: /dev/stderr
-    volumes:
-      - ./docker/nginx/default.conf.template:/etc/nginx/templates/conf.d/default.conf.template:ro
-      - ./docker/nginx/sentinel_proxy.conf:/etc/nginx/sentinel_proxy.conf:ro
-      - ./docker/nginx/modsecurity/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:/opt/owasp-crs/rules/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf:ro
-      - ./docker/nginx/modsecurity/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf:/opt/owasp-crs/rules/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf:ro
     mem_limit: 256m
 
   # ------------------------------------------------------------------ app

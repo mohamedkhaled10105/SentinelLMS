@@ -13,9 +13,12 @@ cd "$(dirname "$0")/../.."
 # Secrets: the directory is root-only on the host. Compose (without Swarm) bind-mounts each secret
 # file as-is and the services run as different non-root users, so the files themselves must be
 # readable inside their containers; the 0700 directory is what keeps other host users out.
+# Phase 10: internal CA and server certificates for PostgreSQL and Redis TLS (kept if present).
+[ -f secrets/tls/internal-ca.crt ] || python3 scripts/gen_secrets.py --origin
 chown -R root:root secrets
 chmod 700 secrets secrets/tls
 find secrets -type f -exec chmod 644 {} +
+chmod 600 secrets/tls/internal-ca.key   # the CA key is never mounted into a container
 
 docker compose --profile quicktunnel up -d cloudflared
 host=""
@@ -30,12 +33,10 @@ done
 umask 077
 cat > .env <<EOF
 SENTINEL_HOSTNAME=$host
-# PostgreSQL TLS arrives in Phase 10; until then the database is only reachable on the internal data network.
-DB_SSLMODE=disable
 COMPOSE_PROFILES=quicktunnel
 EOF
 
-docker compose build web
+docker compose build web nginx   # nginx: config rendered at build time for this hostname
 docker compose up -d postgres redis
 docker compose run --rm migrate
 docker compose up -d
