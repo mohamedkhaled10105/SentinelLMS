@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Data-subject requests · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Data-subject requests</h1>
+<p class="small text-body-secondary">Deadline: 30 days from receipt (the strictest of UK GDPR, Egypt PDPL and FERPA). You cannot handle a request about yourself.</p>
+<h2 class="h5">Open</h2>
+<table class="table table-sm mb-4">
+  <thead><tr><th scope="col">Person</th><th scope="col">Type</th><th scope="col">Received</th><th scope="col">Due</th><th scope="col">Status</th></tr></thead>
+  <tbody>
+  {% for r in open %}
+    <tr><td><a href="{% url 'privacy:request' r.pk %}">{{ r.user.name }}</a> <span class="small text-body-secondary">{{ r.user.university_id }}</span></td>
+      <td>{{ r.get_type_display }}</td><td>{{ r.created_at|date:"d M Y" }}</td>
+      <td>{{ r.due_at|date:"d M Y" }}{% if r.due_at < now %} <span class="badge text-bg-danger">Overdue</span>{% endif %}</td><td>{{ r.get_status_display }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-body-secondary">No open requests.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<h2 class="h5">Recently closed</h2>
+<table class="table table-sm">
+  <thead><tr><th scope="col">Person</th><th scope="col">Type</th><th scope="col">Closed</th><th scope="col">Outcome</th><th scope="col">Handled by</th></tr></thead>
+  <tbody>
+  {% for r in closed %}<tr><td><a href="{% url 'privacy:request' r.pk %}">{{ r.user.name }}</a></td><td>{{ r.get_type_display }}</td><td>{{ r.resolved_at|date:"d M Y" }}</td><td>{{ r.get_status_display }}</td><td>{{ r.handled_by.name|default:"–" }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="text-body-secondary">None.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

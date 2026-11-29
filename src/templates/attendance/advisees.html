@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}My advisees · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">My advisees</h1>
+<ul class="list-group">
+{% for r in rows %}
+  <li class="list-group-item"><a href="{% url 'attendance:advisee' r.student.pk %}">{{ r.student.name }}</a> <span class="small text-body-secondary">{{ r.student.university_id }}</span>
+    {% if r.flagged %}<span class="badge text-bg-danger">Attendance below {{ threshold }}%</span>{% endif %}</li>
+{% empty %}<li class="list-group-item text-body-secondary">You have no advisees.</li>{% endfor %}
+</ul>
+{% endblock %}

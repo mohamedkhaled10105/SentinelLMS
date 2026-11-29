@@ -1,0 +1,7 @@
+Hello {{ name }},
+
+A personal-data breach was recorded in SentinelLMS at {{ when }}: "{{ title }}".
+
+If it is likely to put people at risk, the supervisory authority (Egypt PDPC / UK ICO) must be notified by {{ deadline }} (72 hours after detection). Open the breach register to record the decision and the notifications.
+
+SentinelLMS privacy

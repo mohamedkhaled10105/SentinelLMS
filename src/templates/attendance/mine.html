@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}My attendance · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">My attendance</h1>
+<p class="small text-body-secondary">Excused absences are not counted. Below {{ threshold }}% you may not meet the attendance requirement.</p>
+<table class="table">
+  <thead><tr><th scope="col">Course</th><th scope="col">Sessions</th><th scope="col">Attended</th><th scope="col">Absent</th><th scope="col">Excused</th><th scope="col">Attendance</th></tr></thead>
+  <tbody>
+  {% for s in summaries %}
+    <tr><td>{{ s.offering.course.code }} · {{ s.offering.term.name }}</td><td>{{ s.sessions }}</td><td>{{ s.attended }}</td><td>{{ s.absent }}</td><td>{{ s.excused }}</td>
+      <td>{% if s.percent is None %}–{% else %}{{ s.percent }}%{% if s.flagged %} <span class="badge text-bg-danger">Below {{ threshold }}%</span>{% endif %}{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-body-secondary">You are not enrolled in any course.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

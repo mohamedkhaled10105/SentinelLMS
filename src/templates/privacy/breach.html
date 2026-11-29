@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ b.title }} · Breach register · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'privacy:breaches' %}">&larr; Breach register</a></p>
+<h1 class="h4">{{ b.title }}</h1>
+{% if b.overdue %}<div class="alert alert-danger">The 72-hour deadline ({{ b.deadline|date:"d M Y H:i" }} UTC) has passed and the authority has not been notified. Notify now and record the reason for the delay.</div>
+{% elif b.needs_authority and not b.authority_notified_at %}<div class="alert alert-warning">Notify the authority by {{ b.deadline|date:"d M Y H:i" }} UTC.</div>{% endif %}
+<dl class="row small">
+  <dt class="col-sm-3">Detected</dt><dd class="col-sm-9">{{ b.detected_at|date:"d M Y H:i" }} UTC, recorded by {{ b.reported_by.name }}</dd>
+  <dt class="col-sm-3">What happened</dt><dd class="col-sm-9 text-pre">{{ b.description }}</dd>
+  <dt class="col-sm-3">Data</dt><dd class="col-sm-9">{{ b.data_categories }}</dd>
+  <dt class="col-sm-3">People affected</dt><dd class="col-sm-9">{{ b.people_affected }}</dd>
+</dl>
+<form method="post" class="sentinel-form form-narrow">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button class="btn btn-primary" type="submit">Save</button>
+</form>
+{% endblock %}

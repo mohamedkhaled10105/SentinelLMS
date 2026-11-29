@@ -8,7 +8,15 @@
 <div class="d-flex gap-2 mb-3">
   {% if can_create %}<a class="btn btn-primary btn-sm" href="{% url 'courses:module_add' offering.pk %}">Add module</a>{% endif %}
   {% if can_see_enrolments %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'courses:enrolments' offering.pk %}">Enrolments</a>{% endif %}
+  {% if can_read_announcements %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'communication:announcements' offering.pk %}">Announcements</a>{% endif %}
+  {% if can_use_forum %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'communication:forum' offering.pk %}">Forum</a>{% endif %}
+  {% if can_read_attendance %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'attendance:take' offering.pk %}">Attendance</a>{% endif %}
 </div>
+{% if latest_announcements %}
+<section class="card mb-4"><div class="card-header"><h2 class="h5 mb-0">Latest announcements</h2></div>
+  <ul class="list-group list-group-flush">{% for a in latest_announcements %}<li class="list-group-item"><a href="{% url 'communication:announcements' offering.pk %}">{{ a.title }}</a> <span class="small text-body-secondary">{{ a.created_at|date:"d M Y" }}</span></li>{% endfor %}</ul>
+</section>
+{% endif %}
 
 {% if can_read_assessments %}
 <section class="card mb-4">

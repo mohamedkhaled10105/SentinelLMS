@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} · Advising · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'attendance:advisees' %}">&larr; My advisees</a></p>
+<h1 class="h3">{{ student.name }} <span class="h6 text-body-secondary">{{ student.university_id }}</span></h1>
+<p class="small text-body-secondary">Advisors see enrolments, released grades and attendance only. Draft marks are never shown.</p>
+<h2 class="h5 mt-3">Enrolments</h2>
+<ul class="list-group mb-3">
+{% for e in enrolments %}<li class="list-group-item">{{ e.offering.course.code }}: {{ e.offering.course.title }} · {{ e.offering.term.name }} <span class="badge text-bg-light">{{ e.get_status_display }}</span></li>
+{% empty %}<li class="list-group-item text-body-secondary">No enrolments.</li>{% endfor %}
+</ul>
+<h2 class="h5">Attendance</h2>
+<table class="table table-sm mb-3"><thead><tr><th scope="col">Course</th><th scope="col">Sessions</th><th scope="col">Attendance</th></tr></thead><tbody>
+{% for s in attendance %}<tr><td>{{ s.offering.course.code }}</td><td>{{ s.sessions }}</td>
+  <td>{% if s.percent is None %}–{% else %}{{ s.percent }}%{% if s.flagged %} <span class="badge text-bg-danger">Below {{ threshold }}%</span>{% endif %}{% endif %}</td></tr>
+{% empty %}<tr><td colspan="3" class="text-body-secondary">No attendance recorded.</td></tr>{% endfor %}
+</tbody></table>
+<h2 class="h5">Released grades</h2>
+<table class="table table-sm mb-3"><thead><tr><th scope="col">Course</th><th scope="col">Assessment</th><th scope="col">Score</th></tr></thead><tbody>
+{% for g in grades %}{% with item=g.assignment|default:g.quiz %}<tr><td>{{ item.offering.course.code }}</td><td>{{ item.title }}</td><td>{{ g.score }} / {{ item.max_score }}</td></tr>{% endwith %}
+{% empty %}<tr><td colspan="3" class="text-body-secondary">No released grades.</td></tr>{% endfor %}
+</tbody></table>
+{% if form %}
+<h2 class="h5">Advising notes</h2>
+<form method="post" class="sentinel-form form-narrow">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button class="btn btn-primary" type="submit">Save notes</button>
+</form>
+{% endif %}
+{% endblock %}

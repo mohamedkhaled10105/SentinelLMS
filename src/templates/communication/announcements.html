@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load content_tags %}
+{% block title %}Announcements · {{ offering.course.code }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+{% include "assessments/_crumbs.html" with here="Announcements" %}
+<h1 class="h3">Announcements</h1>
+{% if form %}
+<form method="post" class="sentinel-form form-narrow card card-body mb-4">{% csrf_token %}
+  <h2 class="h6">New announcement</h2>
+  {% include "accounts/_form.html" %}
+  <p class="small text-body-secondary">Students who turned on e-mail alerts get a short notice (without the text).</p>
+  <div><button class="btn btn-primary" type="submit">Post</button></div>
+</form>
+{% endif %}
+{% for a in items %}
+<article class="card mb-3"><div class="card-body">
+  <h2 class="h5">{{ a.title }}{% if a.is_hidden %} <span class="badge text-bg-secondary">Hidden</span>{% endif %}</h2>
+  <p class="small text-body-secondary">{{ a.author.name }} · {{ a.created_at|date:"d M Y H:i" }} UTC</p>
+  <div>{{ a.body|sanitised }}</div>
+  {% if can_post and not a.is_hidden %}<form method="post" action="{% url 'communication:announcement_hide' a.pk %}" class="mt-2">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">Hide</button></form>{% endif %}
+</div></article>
+{% empty %}<p class="text-body-secondary">No announcements yet.</p>{% endfor %}
+{% endblock %}

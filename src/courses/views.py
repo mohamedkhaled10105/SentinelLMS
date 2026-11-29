@@ -72,6 +72,7 @@ def offering_detail(request, pk):
     can_read_materials = access.has_perm(request.user, "material.read", offering)
     user = request.user
     can_read_assessments = access.has_perm(user, "assessment.read", offering)
+    can_read_announcements = access.has_perm(user, "announcement.read", offering)
     return render(
         request,
         "courses/offering.html",
@@ -89,6 +90,12 @@ def offering_detail(request, pk):
             "can_manage_assessments": access.has_perm(user, "assessment.manage", offering),
             "assignments": offering.assignments.order_by("due_at") if can_read_assessments else [],
             "quizzes": offering.quizzes.order_by("opens_at") if can_read_assessments else [],
+            "can_read_announcements": can_read_announcements,
+            "latest_announcements": (
+                offering.announcements.filter(is_hidden=False)[:3] if can_read_announcements else []
+            ),
+            "can_use_forum": access.has_perm(user, "forum.post", offering),
+            "can_read_attendance": access.has_perm(user, "attendance.read", offering),
         },
     )
 

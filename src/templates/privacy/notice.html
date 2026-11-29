@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Privacy notice · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<p class="small"><a href="{% url 'privacy:mine' %}">&larr; My privacy</a></p>
+<h1 class="h4 mb-3">Privacy notice</h1>
+<p class="small text-body-secondary">Version {{ version }}</p>
+{% include "privacy/_notice.html" %}
+</div></div>
+{% endblock %}

@@ -53,6 +53,10 @@ PROPOSAL_TABLES = {
     "data_subject_requests",
 }
 
+# Added beyond the proposal (recorded as a deviation in the report): the personal-data breach
+# register required by UK GDPR Art. 33(5) and the report template (72-hour notification).
+ADDED_TABLES = {"personal_data_breaches"}
+
 SOFT_DELETE_TABLES = {
     "enrolments",
     "assignments",
@@ -85,12 +89,12 @@ def _columns(table: str) -> dict[str, str]:
         return dict(c.fetchall())
 
 
-def test_exactly_the_36_proposal_tables_exist():
+def test_the_36_proposal_tables_plus_the_breach_register_exist():
     assert len(PROPOSAL_TABLES) == 36
-    assert _app_tables() == PROPOSAL_TABLES
+    assert _app_tables() == PROPOSAL_TABLES | ADDED_TABLES
 
 
-@pytest.mark.parametrize("table", sorted(PROPOSAL_TABLES - {"audit_log"}))
+@pytest.mark.parametrize("table", sorted((PROPOSAL_TABLES | ADDED_TABLES) - {"audit_log"}))
 def test_uuid_primary_key_and_timestamps(table):
     cols = _columns(table)
     assert cols["id"] == "uuid", f"{table}.id must be a random UUID"

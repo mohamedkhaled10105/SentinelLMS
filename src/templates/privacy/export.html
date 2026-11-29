@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Download my data · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'privacy:mine' %}">&larr; My privacy</a></p>
+<h1 class="h4">Download a copy of your data</h1>
+<p>This file contains everything SentinelLMS holds about you. To protect it, enter a new code from your authenticator app, even though you are already signed in.</p>
+<p class="small text-body-secondary">Available until {{ dsr.export_expires_at|date:"d M Y H:i" }} UTC, then deleted.</p>
+<form method="post" class="sentinel-form form-narrow">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button class="btn btn-primary" type="submit">Download</button>
+</form>
+{% endblock %}

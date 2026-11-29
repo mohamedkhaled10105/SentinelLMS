@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Forum · {{ offering.course.code }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+{% include "assessments/_crumbs.html" with here="Forum" %}
+<h1 class="h3">Course forum</h1>
+<ul class="list-group mb-4">
+{% for t in threads %}
+  <li class="list-group-item d-flex justify-content-between align-items-center">
+    <div><a href="{% url 'communication:thread' t.pk %}">{{ t.title }}</a>
+      {% if t.is_locked %} <span class="badge text-bg-dark">Locked</span>{% endif %}{% if t.is_hidden %} <span class="badge text-bg-secondary">Hidden</span>{% endif %}
+      <div class="small text-body-secondary">{{ t.author.name }} · {{ t.created_at|date:"d M Y H:i" }} UTC</div></div>
+    {% if moderator %}<div class="d-flex gap-1">
+      {% if not t.is_locked %}<form method="post" action="{% url 'communication:thread_lock' t.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">Lock</button></form>{% endif %}
+      {% if not t.is_hidden %}<form method="post" action="{% url 'communication:thread_hide' t.pk %}" class="m-0">{% csrf_token %}<button class="btn btn-outline-danger btn-sm" type="submit">Hide</button></form>{% endif %}
+    </div>{% endif %}
+  </li>
+{% empty %}<li class="list-group-item text-body-secondary small">No threads yet.</li>{% endfor %}
+</ul>
+<form method="post" class="sentinel-form form-narrow card card-body">{% csrf_token %}
+  <h2 class="h6">Start a thread</h2>
+  {% include "accounts/_form.html" %}
+  <div><button class="btn btn-primary" type="submit">Post</button></div>
+</form>
+{% endblock %}

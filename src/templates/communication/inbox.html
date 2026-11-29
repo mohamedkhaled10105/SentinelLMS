@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Messages · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center"><h1 class="h3">Messages</h1>
+<a class="btn btn-primary btn-sm" href="{% url 'communication:compose' %}">New message</a></div>
+<p class="small text-body-secondary">Private messages are visible only to the sender and the recipient. Nobody else at the university, including system administrators, can read them in SentinelLMS.</p>
+<h2 class="h5 mt-3">Received</h2>
+<ul class="list-group mb-4">
+{% for m in received %}<li class="list-group-item"><a href="{% url 'communication:message' m.pk %}">{% if not m.read_at %}<strong>{{ m.subject }}</strong>{% else %}{{ m.subject }}{% endif %}</a>
+  <span class="small text-body-secondary">from {{ m.sender.name }} · {{ m.created_at|date:"d M Y H:i" }} UTC</span></li>
+{% empty %}<li class="list-group-item small text-body-secondary">No messages.</li>{% endfor %}
+</ul>
+<h2 class="h5">Sent</h2>
+<ul class="list-group">
+{% for m in sent %}<li class="list-group-item"><a href="{% url 'communication:message' m.pk %}">{{ m.subject }}</a>
+  <span class="small text-body-secondary">to {{ m.recipient.name }} · {{ m.created_at|date:"d M Y H:i" }} UTC{% if m.read_at %} · read{% endif %}</span></li>
+{% empty %}<li class="list-group-item small text-body-secondary">Nothing sent.</li>{% endfor %}
+</ul>
+{% endblock %}

@@ -31,6 +31,11 @@ def nav(request):
             "admin": user.is_staff,
             "courses": access.has_any(user, "offering.read"),
             "my_grades": access.has_any(user, "grade.read_own"),
+            "attendance_own": access.has_any(user, "attendance.read_own"),
+            "messages": access.has_any(user, "message.send"),
+            "advising": access.has_any(user, "advising.read"),
+            "dsr_queue": access.has_perm(user, "privacy.handle_requests", access.INSTITUTION),
+            "breaches": access.has_perm(user, "privacy.manage_breaches", access.INSTITUTION),
             "grade_sheets": access.has_perm(user, "grade_sheet.lock", access.INSTITUTION),
             "grade_changes": any(
                 access.has_any(user, p)

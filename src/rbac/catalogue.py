@@ -36,6 +36,7 @@ PERMISSIONS: dict[str, str] = {
     "privacy.read_consents": "Read consent records",
     "privacy.handle_requests": "Handle data-subject requests",
     "privacy.request_own": "Make data-subject requests about oneself",
+    "privacy.manage_breaches": "Record personal-data breaches and their notifications",
     # reporting and quality
     "report.aggregate": "Read institution-wide aggregated dashboards",
     "report.faculty": "Read faculty reports",
@@ -76,6 +77,7 @@ PERMISSIONS: dict[str, str] = {
     # teaching
     "attendance.record": "Record attendance",
     "attendance.read": "Read attendance",
+    "attendance.read_own": "Read own attendance",
     "advising.read": "Read advisees' enrolments, grades and attendance",
     "advising.write_notes": "Write advising notes",
     # communication
@@ -87,7 +89,7 @@ PERMISSIONS: dict[str, str] = {
     "profile.manage_own": "View and edit own profile",
 }
 
-SELF_SERVICE = ["profile.manage_own", "announcement.read", "message.send"]
+SELF_SERVICE = ["profile.manage_own", "announcement.read", "message.send", "privacy.request_own"]
 
 GLOBAL, FACULTY, DEPARTMENT, PROGRAMME, OFFERING, STUDENT = (
     "global",
@@ -139,6 +141,7 @@ ROLES: tuple[RoleDef, ...] = (
             "security_event.read",
             "account.lock",
             "account.force_logout",
+            "privacy.manage_breaches",
             "role.view",
             "account.read_staff",
             *SELF_SERVICE,
@@ -160,7 +163,13 @@ ROLES: tuple[RoleDef, ...] = (
         "dpo",
         "Data Protection Officer",
         (GLOBAL,),
-        ("privacy.manage_notices", "privacy.read_consents", "privacy.handle_requests", *SELF_SERVICE),
+        (
+            "privacy.manage_notices",
+            "privacy.read_consents",
+            "privacy.handle_requests",
+            "privacy.manage_breaches",
+            *SELF_SERVICE,
+        ),
         privileged=True,
         description="Privacy notices, consent records, data-subject requests.",
         cannot=("Edit grades or content",),
@@ -326,7 +335,7 @@ ROLES: tuple[RoleDef, ...] = (
             "grade.read_own",
             "enrolment.read_own",
             "forum.post",
-            "privacy.request_own",
+            "attendance.read_own",
             "offering.read",
             *SELF_SERVICE,
         ),

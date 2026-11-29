@@ -23,6 +23,7 @@ from django.utils import timezone
 from accounts.mfa import new_secret
 from accounts.models import MFADevice, RecoveryCode, User
 from assessments.models import Assignment, Quiz, QuizAttempt, QuizQuestion
+from attendance.services import sync_advising_links
 from content.models import CourseModule, Material
 from content.sanitise import clean_html
 from courses.models import Course, CourseOffering, Enrolment
@@ -47,8 +48,11 @@ ACCOUNTS = [
     ("DEMO-NEW", "Nour Newstaff", "lecturer", "offering", "KH5000CMD", False),  # awareness pending
     ("DEMO-STU1", "Yara Student", "student", "self", None, True),
     ("DEMO-STU2", "Karim Student", "student", "self", None, True),
+    ("DEMO-STU3", "Mona Student", "student", "self", None, True),
+    ("DEMO-DPO", "Dalia Privacy", "dpo", "global", None, True),
+    ("DEMO-ADV", "Dr Adel Advisor", "advisor", "advisee", "DEMO-STU1", True),
 ]
-ENROL = {"DEMO-STU1": "KH6000CMD", "DEMO-STU2": "AC1000"}
+ENROL = {"DEMO-STU1": "KH6000CMD", "DEMO-STU2": "AC1000", "DEMO-STU3": "KH6000CMD"}
 
 
 class Command(BaseCommand):
@@ -67,6 +71,7 @@ class Command(BaseCommand):
             creds = [self._account(row, offerings) for row in ACCOUNTS]
             self._content(offerings["KH6000CMD"])
             self._assessments(offerings["KH6000CMD"])
+            self._communication_and_privacy(offerings["KH6000CMD"])
         self.stdout.write(
             json.dumps(
                 {"accounts": creds, "offerings": {k: str(v.pk) for k, v in offerings.items()}}, indent=2
@@ -259,6 +264,7 @@ class Command(BaseCommand):
         ).exists():
             grant_role(actor=None, user=user, role_code=role, scope=scope, reason="[seed_demo] demo account")
         sync_course_staff(user)
+        sync_advising_links(user)
         if uid in ENROL:
             Enrolment.objects.get_or_create(offering=offerings[ENROL[uid]], student=user)
         return {"university_id": uid, "name": name, "role": role, "password": password, "totp_secret": secret}
@@ -269,8 +275,106 @@ class Command(BaseCommand):
             return ScopeRef(catalogue.GLOBAL)
         if kind == "self":
             return ScopeRef(catalogue.STUDENT, user.pk)
+        if kind == "advisee":
+            return ScopeRef(catalogue.STUDENT, User.objects.get(university_id=key).pk)
         if kind == "faculty":
             return ScopeRef(catalogue.FACULTY, Faculty.objects.get(code=key).pk)
         if kind == "department":
             return ScopeRef(catalogue.DEPARTMENT, Department.objects.get(code=key).pk)
         return ScopeRef(catalogue.OFFERING, offerings[key].pk)
+
+    # ------------------------------------------------------------------ Phases 7 and 8
+    @staticmethod
+    def _communication_and_privacy(offering) -> None:
+        """Announcement, forum (with one moderated post), messages, attendance (one student below
+        75%), advising notes, an open access request and a recorded breach."""
+        from attendance import services as attendance
+        from attendance.models import AdvisingLink, AttendanceRecord
+        from communication.models import Announcement, ForumPost, ForumThread, Message
+        from privacy.models import DataSubjectRequest, PersonalDataBreach
+
+        u = {x.university_id: x for x in User.objects.filter(university_id__startswith="DEMO-")}
+        lect, ta, stu1, stu2, stu3 = (
+            u[k] for k in ("DEMO-LECT", "DEMO-TA", "DEMO-STU1", "DEMO-STU2", "DEMO-STU3")
+        )
+        demo = list(u.values())
+        Announcement.objects.filter(offering=offering).delete()
+        ForumPost.objects.filter(thread__offering=offering).delete()
+        ForumThread.objects.filter(offering=offering).delete()
+        Message.objects.filter(sender__in=demo).delete()
+        AttendanceRecord.all_objects.filter(offering=offering).hard_delete()
+        DataSubjectRequest.objects.filter(user__in=demo).delete()
+        PersonalDataBreach.objects.filter(reported_by__in=demo).delete()
+
+        Announcement.objects.create(
+            offering=offering,
+            author=lect,
+            title="Coursework 1 clinic on Thursday",
+            body=clean_html("<p>Bring your <b>threat model</b> draft to the lab on Thursday, 10:00.</p>"),
+        )
+        thread = ForumThread.objects.create(
+            offering=offering,
+            author=stu1,
+            title="Is Repudiation the same as non-repudiation?",
+            body=clean_html("<p>In STRIDE, R is Repudiation. How does that relate to non-repudiation?</p>"),
+        )
+        ForumPost.objects.create(
+            thread=thread,
+            author=ta,
+            body=clean_html(
+                "<p>Repudiation is the threat; non-repudiation (signed, audited records) is the control.</p>"
+            ),
+        )
+        ForumPost.objects.create(
+            thread=thread,
+            author=stu3,
+            body="Can someone send me their answers to the quiz?",
+            is_hidden=True,
+            hidden_by=lect,
+        )
+        Message.objects.create(
+            sender=stu1,
+            recipient=lect,
+            subject="Extension request",
+            body="Dear Dr Laila,\nCould I have two more days for Coursework 1? I was ill last week.\nYara",
+        )
+        S = AttendanceRecord.Status
+        pattern = {
+            stu1: [S.PRESENT] * 5 + [S.LATE],
+            stu3: [S.PRESENT, S.ABSENT, S.ABSENT, S.PRESENT, S.ABSENT, S.EXCUSED],
+        }
+        today = timezone.localdate()
+        for student, marks in pattern.items():
+            for i, status in enumerate(marks):
+                AttendanceRecord.objects.create(
+                    offering=offering,
+                    student=student,
+                    session_date=today - timedelta(days=7 * (6 - i)),
+                    status=status,
+                    recorded_by=lect,
+                )
+        link = AdvisingLink.objects.filter(student=stu1, is_active=True).first()
+        if link:
+            attendance.save_notes(
+                actor=link.advisor,
+                link=link,
+                notes="Good progress. Discussed time management before Coursework 1.",
+            )
+        DataSubjectRequest.objects.create(
+            user=stu2,
+            type="access",
+            details="Please send me a copy of all my data.",
+            due_at=timezone.now() + timedelta(days=30),
+        )
+        PersonalDataBreach.objects.create(
+            title="Grade spreadsheet e-mailed to the wrong list",
+            description="A spreadsheet with names and Coursework 1 marks was sent to a student mailing list "
+            "instead of the module team. Recall requested; recipients asked to delete it.",
+            data_categories="names, university IDs, coursework marks",
+            people_affected=38,
+            risk="risk",
+            detected_at=timezone.now() - timedelta(hours=30),
+            reported_by=u["DEMO-SECOFF"],
+            containment="Mail recall sent; list moderators removed the message from the archive.",
+            contained_at=timezone.now() - timedelta(hours=28),
+        )

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Request · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<p class="small"><a href="{% url 'privacy:queue' %}">&larr; All requests</a></p>
+<h1 class="h4">{{ dsr.get_type_display }}: {{ dsr.user.name }} <span class="h6 text-body-secondary">{{ dsr.user.university_id }}</span></h1>
+<dl class="row small">
+  <dt class="col-sm-3">Received</dt><dd class="col-sm-9">{{ dsr.created_at|date:"d M Y H:i" }} UTC</dd>
+  <dt class="col-sm-3">Due</dt><dd class="col-sm-9">{{ dsr.due_at|date:"d M Y" }}{% if dsr.due_at < now and dsr.status in "received in_progress" %} <span class="badge text-bg-danger">Overdue</span>{% endif %}</dd>
+  <dt class="col-sm-3">Status</dt><dd class="col-sm-9">{{ dsr.get_status_display }}{% if dsr.handled_by %} ({{ dsr.handled_by.name }}){% endif %}</dd>
+  <dt class="col-sm-3">Details</dt><dd class="col-sm-9 text-pre">{{ dsr.details|default:"–" }}</dd>
+  {% if dsr.resolution %}<dt class="col-sm-3">Outcome</dt><dd class="col-sm-9 text-pre">{{ dsr.resolution }}</dd>{% endif %}
+</dl>
+{% if dsr.type == "erase" %}<div class="alert alert-warning small">Completing an erasure request anonymises the account at once: the person can no longer sign in, their name, e-mail, national ID and phone are removed, and their messages are blanked. Grades, grade changes and attendance are kept because the law requires them.</div>{% endif %}
+{% if dsr.type == "access" %}<p class="small text-body-secondary">Completing an access request prepares a ZIP of the person's data. Only they can download it, with a fresh authenticator code, for 7 days.</p>{% endif %}
+{% if own %}<div class="alert alert-info">This request is about you, so another Data Protection Officer must handle it.</div>
+{% elif dsr.status == "received" or dsr.status == "in_progress" %}
+<form method="post" class="sentinel-form form-narrow">{% csrf_token %}
+  {% if dsr.status == "received" %}<p><button class="btn btn-outline-primary" name="action" value="start" formnovalidate type="submit">Start handling</button></p>{% endif %}
+  {% include "accounts/_form.html" %}
+  <button class="btn btn-primary" name="action" value="complete" type="submit">Complete</button>
+  <button class="btn btn-outline-danger" name="action" value="reject" type="submit">Reject with reason</button>
+</form>
+{% endif %}
+{% endblock %}

@@ -16,6 +16,8 @@ ALERTS = {
     "sessions_ended": "Other SentinelLMS sessions were signed out",
     "role_granted": "A privileged SentinelLMS role was added to your account",
     "malware_detected": "SentinelLMS blocked an infected upload",
+    "breach_recorded": "Personal-data breach recorded: 72-hour clock started",
+    "breach_deadline": "Breach notification deadline in less than 24 hours",
 }
 
 

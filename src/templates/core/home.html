@@ -12,6 +12,12 @@
     <li><a href="{% url 'accounts:security' %}">Account security: sessions, password and two-step verification</a></li>
     {% if NAV.courses %}<li><a href="{% url 'courses:mine' %}">My courses</a></li>{% endif %}
     {% if NAV.my_grades %}<li><a href="{% url 'assessments:my_grades' %}">My grades</a></li>{% endif %}
+    {% if NAV.attendance_own %}<li><a href="{% url 'attendance:mine' %}">My attendance</a></li>{% endif %}
+    {% if NAV.messages %}<li><a href="{% url 'communication:inbox' %}">Messages</a></li>{% endif %}
+    {% if NAV.advising %}<li><a href="{% url 'attendance:advisees' %}">My advisees</a></li>{% endif %}
+    <li><a href="{% url 'privacy:mine' %}">Privacy: my data, consents and requests</a></li>
+    {% if NAV.dsr_queue %}<li><a href="{% url 'privacy:queue' %}">Data-subject requests (DPO)</a></li>{% endif %}
+    {% if NAV.breaches %}<li><a href="{% url 'privacy:breaches' %}">Personal-data breach register</a></li>{% endif %}
     {% if NAV.grade_changes %}<li><a href="{% url 'assessments:grade_changes' %}">Grade-change requests</a></li>{% endif %}
     {% if NAV.grade_sheets %}<li><a href="{% url 'assessments:grade_sheets' %}">Grade sheets to lock</a></li>{% endif %}
     {% if NAV.course_admin %}<li><a href="{% url 'courses:admin' %}">Course administration</a></li>{% endif %}

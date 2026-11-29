@@ -454,7 +454,146 @@ def phase6(s: Shooter):
     s.shot(st, "09-quiz-attempt")
 
 
-PHASES = {"phase3": phase3, "phase4": phase4, "phase5": phase5, "phase6": phase6}
+def _go(p, url):
+    p.goto(url)
+    p.wait_for_load_state("networkidle")
+
+
+def phase7(s: Shooter):
+    course = _course_url("KH6000CMD")
+    off = OFFERINGS["KH6000CMD"]
+
+    # 01-02: the student's course page links; the announcement
+    st = s.session("DEMO-STU1")
+    _go(st, course)
+    s.shot(st, "01-course-page-links", full_page=False)
+    _go(st, f"{BASE}/talk/{off}/announcements/")
+    s.shot(st, "02-announcement-student")
+
+    # 03-04: the forum thread as a student (moderated post hidden) and as the Lecturer
+    _go(st, f"{BASE}/talk/{off}/forum/")
+    st.click("text=Is Repudiation the same")
+    st.wait_for_load_state("networkidle")
+    thread_url = st.url
+    s.shot(st, "03-forum-student-view")
+    lect = s.session("DEMO-LECT")
+    _go(lect, thread_url)
+    s.shot(lect, "04-forum-moderator-view")
+
+    # 05-06: a private message; the recipient list holds only course contacts
+    _go(st, f"{BASE}/talk/messages/new/")
+    options = st.locator("#id_recipient option").all_inner_texts()
+    print("recipient options:", options)
+    st.select_option("#id_recipient", label=next(o for o in options if "Laila" in o))
+    st.fill("#id_subject", "Question about Coursework 1")
+    st.fill("#id_body", "Dear Dr Laila,\nShould the threat model cover the VM as well?\nYara")
+    s.shot(st, "05-compose-contacts-only")
+    st.click("form.sentinel-form button[type=submit]")
+    st.wait_for_load_state("networkidle")
+    _go(lect, f"{BASE}/talk/messages/")
+    lect.click("text=Question about Coursework 1")
+    lect.wait_for_load_state("networkidle")
+    message_url = lect.url
+    s.shot(lect, "06-message-recipient")
+
+    # 07: not even the System Administrator can open it (404, existence not revealed)
+    admin = s.session("DEMO-ADMIN")
+    _go(admin, message_url)
+    s.shot(admin, "07-message-sysadmin-404", full_page=False)
+
+    # 08-09: attendance sheet with the 75% flag; the student's own view
+    _go(lect, f"{BASE}/attendance/{off}/")
+    s.shot(lect, "08-attendance-sheet")
+    _go(st, f"{BASE}/attendance/mine/")
+    s.shot(st, "09-my-attendance", full_page=False)
+
+    # 10: the advisor sees the advisee's released grades and attendance, writes notes
+    adv = s.session("DEMO-ADV")
+    _go(adv, f"{BASE}/attendance/advising/")
+    adv.click("text=Yara Student")
+    adv.wait_for_load_state("networkidle")
+    s.shot(adv, "10-advisor-advisee")
+
+    # 11: a student of another course is refused the forum
+    other = s.session("DEMO-STU2")
+    _go(other, f"{BASE}/talk/{off}/forum/")
+    s.shot(other, "11-forum-other-course-403", full_page=False)
+
+    # 12: the audit log records the message without its content
+    sec = s.session("DEMO-SECOFF")
+    _go(sec, f"{BASE}/access/security/")
+    sec.locator("h2:has-text('Audit log')").scroll_into_view_if_needed()
+    s.shot(sec, "12-audit-message-and-denial", clip_selector="h2:has-text('Audit log') + table", max_height=420)
+
+
+def _next_totp(uid: str) -> str:
+    """A code from the NEXT 30-second step: the one used to sign in would be refused as a replay."""
+    time.sleep(31 - time.time() % 30)
+    return totp(uid)
+
+
+def phase8(s: Shooter):
+    st = s.session("DEMO-STU1")
+    # 01: the notice with the FERPA section
+    _go(st, f"{BASE}/privacy/notice/")
+    s.shot(st, "01-privacy-notice-ferpa")
+    # 02: optional consent switched on; history kept
+    _go(st, f"{BASE}/privacy/")
+    st.click("form[action*='email_alerts'] button")
+    st.wait_for_load_state("networkidle")
+    # 03: an access request, due in 30 days
+    st.select_option("#id_type", "access")
+    st.fill("#id_details", "Please send me a copy of everything you hold about me.")
+    st.click("form[action*='requests/new'] button")
+    st.wait_for_load_state("networkidle")
+    s.shot(st, "02-my-privacy-consent-and-request")
+
+    # 04-05: the DPO queue; completing the access request
+    dpo = s.session("DEMO-DPO")
+    _go(dpo, f"{BASE}/privacy/dpo/requests/")
+    s.shot(dpo, "03-dpo-queue")
+    dpo.locator("table").first.locator("a:has-text('Yara Student')").click()
+    dpo.wait_for_load_state("networkidle")
+    dpo.fill("#id_resolution", "Copy of all records prepared (profile, enrolments, grades, submissions, attendance, messages).")
+    s.shot(dpo, "04-dpo-request-detail")
+    dpo.click("button[value=complete]")
+    dpo.wait_for_load_state("networkidle")
+
+    # 06: the student downloads with a fresh authenticator code (step-up)
+    time.sleep(5)  # the worker builds the ZIP
+    _go(st, f"{BASE}/privacy/")
+    st.click("text=Download my data")
+    st.wait_for_load_state("networkidle")
+    s.shot(st, "05-export-step-up", full_page=False)
+    st.fill("#id_code", _next_totp("DEMO-STU1"))
+    with st.expect_download() as dl:
+        st.click("form.sentinel-form button[type=submit]")
+    import zipfile
+
+    path = dl.value.path()
+    with zipfile.ZipFile(path) as zf:
+        print("export contents:", zf.namelist())
+
+    # 07-08: the breach register and the 72-hour clock
+    _go(dpo, f"{BASE}/privacy/breaches/")
+    s.shot(dpo, "06-breach-register")
+    dpo.click("text=Grade spreadsheet e-mailed")
+    dpo.wait_for_load_state("networkidle")
+    s.shot(dpo, "07-breach-72h-deadline")
+
+    # 09: the Registrar cannot open the register
+    reg = s.session("DEMO-REG")
+    _go(reg, f"{BASE}/privacy/breaches/")
+    s.shot(reg, "08-breach-register-registrar-403", full_page=False)
+
+    # 10: the audit log shows the privacy steps
+    sec = s.session("DEMO-SECOFF")
+    _go(sec, f"{BASE}/access/security/")
+    sec.locator("h2:has-text('Audit log')").scroll_into_view_if_needed()
+    s.shot(sec, "09-audit-privacy", clip_selector="h2:has-text('Audit log') + table", max_height=420)
+
+
+PHASES = {"phase3": phase3, "phase4": phase4, "phase5": phase5, "phase6": phase6, "phase7": phase7, "phase8": phase8}
 
 if __name__ == "__main__":
     phase = sys.argv[1]

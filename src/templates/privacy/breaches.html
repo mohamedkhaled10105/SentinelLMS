@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Breach register · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Personal-data breach register</h1>
+<p class="small text-body-secondary">Every breach is recorded, even if it does not need notifying (UK GDPR Art. 33(5)). Where people may be at risk, the authority (Egypt PDPC / UK ICO) must be told within 72 hours of detection.</p>
+<table class="table table-sm mb-4">
+  <thead><tr><th scope="col">Breach</th><th scope="col">Detected</th><th scope="col">Risk</th><th scope="col">Notify by</th><th scope="col">Authority notified</th><th scope="col">Status</th></tr></thead>
+  <tbody>
+  {% for b in breaches %}
+    <tr><td><a href="{% url 'privacy:breach' b.pk %}">{{ b.title }}</a></td><td>{{ b.detected_at|date:"d M Y H:i" }}</td><td>{{ b.get_risk_display }}</td>
+      <td>{% if b.needs_authority %}{{ b.deadline|date:"d M Y H:i" }}{% if b.overdue %} <span class="badge text-bg-danger">Overdue</span>{% endif %}{% else %}Not required{% endif %}</td>
+      <td>{{ b.authority_notified_at|date:"d M Y H:i"|default:"–" }}</td><td>{% if b.closed_at %}Closed{% else %}Open{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-body-secondary">No breaches recorded.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<form method="post" class="sentinel-form form-narrow card card-body">{% csrf_token %}
+  <h2 class="h5">Record a breach</h2>
+  {% include "accounts/_form.html" %}
+  <div><button class="btn btn-danger" type="submit">Record and start the 72-hour clock</button></div>
+</form>
+{% endblock %}

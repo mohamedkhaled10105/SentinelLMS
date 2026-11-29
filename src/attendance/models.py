@@ -6,6 +6,7 @@ from __future__ import annotations
 from django.conf import settings
 from django.db import models
 
+from core.fields import EncryptedTextField
 from core.models import BaseModel, SoftDeleteModel
 
 
@@ -46,7 +47,7 @@ class AdvisingLink(BaseModel):
 
     advisor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="advisees")
     student = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="advisors")
-    notes = models.TextField(blank=True)
+    notes = EncryptedTextField(blank=True, default="")  # (enc) advising notes are sensitive records
     is_active = models.BooleanField(default=True)
 
     class Meta:

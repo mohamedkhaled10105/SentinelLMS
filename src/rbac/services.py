@@ -163,10 +163,12 @@ def revoke_role(*, actor, grant: UserRole, reason: str, request=None) -> None:
 
 
 def _sync_staff(user) -> None:
-    """Keep the course_staff list in step with Lecturer/TA grants (Phase 4)."""
+    """Keep course_staff (Phase 4) and advising_links (Phase 7) in step with the role grants."""
+    from attendance.services import sync_advising_links
     from courses.services import sync_course_staff
 
     sync_course_staff(user)
+    sync_advising_links(user)
 
 
 def bootstrap_sysadmin(user, *, reason: str) -> UserRole:

@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load content_tags %}
+{% block title %}{{ thread.title }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+{% include "assessments/_crumbs.html" with here="Forum" %}
+<p class="small"><a href="{% url 'communication:forum' offering.pk %}">&larr; All threads</a></p>
+<h1 class="h4">{{ thread.title }}{% if thread.is_locked %} <span class="badge text-bg-dark">Locked</span>{% endif %}</h1>
+<article class="card mb-3"><div class="card-body">
+  <p class="small text-body-secondary">{{ thread.author.name }} · {{ thread.created_at|date:"d M Y H:i" }} UTC</p>
+  <div>{{ thread.body|sanitised }}</div>
+</div></article>
+{% for p in posts %}
+<article class="card mb-2"><div class="card-body">
+  <p class="small text-body-secondary mb-1">{{ p.author.name }} · {{ p.created_at|date:"d M Y H:i" }} UTC</p>
+  {% if p.is_hidden %}
+    <p class="text-body-secondary fst-italic mb-1">This post was hidden by a moderator.</p>
+    {% if moderator %}<div class="border-start ps-2 small">{{ p.body|sanitised }}</div><p class="small text-body-secondary mb-0">Hidden by {{ p.hidden_by.name }}</p>{% endif %}
+  {% else %}
+    <div>{{ p.body|sanitised }}</div>
+    {% if moderator %}<form method="post" action="{% url 'communication:post_hide' p.pk %}" class="d-flex gap-2 mt-2">{% csrf_token %}
+      <input class="form-control form-control-sm w-reason" name="reason" maxlength="200" required placeholder="Reason for hiding" aria-label="Reason for hiding">
+      <button class="btn btn-outline-danger btn-sm" type="submit">Hide</button></form>{% endif %}
+  {% endif %}
+</div></article>
+{% endfor %}
+{% if not thread.is_locked %}
+<form method="post" class="sentinel-form form-narrow mt-3">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button class="btn btn-primary" type="submit">Reply</button>
+</form>
+{% else %}<p class="text-body-secondary">This thread is locked.</p>{% endif %}
+{% endblock %}

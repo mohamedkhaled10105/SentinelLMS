@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}New message · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">New message</h1>
+<p class="small text-body-secondary">You can write to people you share a course with, and to your academic advisor or advisees.</p>
+<form method="post" class="sentinel-form form-narrow">{% csrf_token %}
+  {% include "accounts/_form.html" %}
+  <button class="btn btn-primary" type="submit">Send</button>
+  <a class="btn btn-link" href="{% url 'communication:inbox' %}">Cancel</a>
+</form>
+{% endblock %}

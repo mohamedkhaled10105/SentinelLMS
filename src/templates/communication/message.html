@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ msg.subject }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'communication:inbox' %}">&larr; Messages</a></p>
+<h1 class="h4">{{ msg.subject }}</h1>
+<p class="small text-body-secondary">From {{ msg.sender.name }} to {{ msg.recipient.name }} · {{ msg.created_at|date:"d M Y H:i" }} UTC</p>
+<div class="card card-body mb-3 text-pre">{{ msg.body }}</div>
+<form method="post" action="{% url 'communication:message_hide' msg.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary btn-sm" type="submit">Remove from my list</button></form>
+{% endblock %}

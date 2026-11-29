@@ -20,3 +20,4 @@ body { display: flex; flex-direction: column; }
 .w-score { width: 7rem; }
 .w-reason { width: 11rem; }
 .w-text { width: 16rem; }
+.text-pre { white-space: pre-wrap; overflow-wrap: anywhere; }

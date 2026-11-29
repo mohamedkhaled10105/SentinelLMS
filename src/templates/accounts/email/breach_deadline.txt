@@ -1,0 +1,7 @@
+Hello {{ name }},
+
+The personal-data breach "{{ title }}" has not been notified to the supervisory authority yet. The 72-hour deadline is {{ deadline }}.
+
+Notify the authority (Egypt PDPC / UK ICO) or record in the breach register why notification is not needed.
+
+SentinelLMS privacy

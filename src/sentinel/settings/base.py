@@ -224,7 +224,7 @@ SENTINEL_MFA_PENDING_SECONDS = 300  # password accepted -> code must follow with
 SENTINEL_RECOVERY_CODES = 10
 SENTINEL_IDLE_MINUTES_DEFAULT = 60  # students; staff roles set 30 in roles.session_idle_minutes
 SENTINEL_DEVICE_COOKIE = "__Host-device"
-PRIVACY_NOTICE_VERSION = "2026-11"
+PRIVACY_NOTICE_VERSION = "2026-12"  # Phase 8: FERPA rights, purposes, breach notice
 SECURITY_AWARENESS_VERSION = "2026-11"  # staff roles stay inactive until this is acknowledged
 # Public base URL for links in e-mails sent outside a request (invitations).
 SENTINEL_PUBLIC_URL = env("SENTINEL_PUBLIC_URL", "https://localhost:8443")
@@ -317,6 +317,14 @@ CELERY_BEAT_SCHEDULE: dict = {
     "verify-audit-chain-daily": {
         "task": "audit.tasks.verify_audit_chain",
         "schedule": crontab(hour=2, minute=15),  # 02:15 UTC
+    },
+    "privacy-retention-nightly": {
+        "task": "privacy.tasks.retention",
+        "schedule": crontab(hour=3, minute=0),
+    },
+    "privacy-breach-deadlines-hourly": {
+        "task": "privacy.tasks.breach_deadlines",
+        "schedule": crontab(minute=5),
     },
 }
 

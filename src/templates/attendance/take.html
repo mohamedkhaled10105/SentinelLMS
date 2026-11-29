@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Attendance · {{ offering.course.code }} · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+{% include "assessments/_crumbs.html" with here="Attendance" %}
+<h1 class="h3">Attendance</h1>
+{% if can_record %}
+<form method="post" class="sentinel-form card card-body mb-4">{% csrf_token %}{# nosemgrep: python.django.security.django-no-csrf-token.django-no-csrf-token -- the token is right here; the rule cannot see it in forms longer than its match window #}
+  <div class="mb-3 field-inline"><label class="form-label" for="session_date">Session date</label>
+    <input class="form-control" type="date" id="session_date" name="session_date" value="{{ session_date_iso }}" required></div>
+  <table class="table table-sm align-middle">
+    <thead><tr><th scope="col">Student</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+    {% for s, current in students %}
+      <tr><td>{{ s.name }} <span class="small text-body-secondary">{{ s.university_id }}</span></td>
+        <td><select class="form-select form-select-sm w-text" name="status_{{ s.pk }}" aria-label="Status for {{ s.name }}">
+          <option value="">(not recorded)</option>
+          {% for value, label in statuses %}{% if value == current %}<option value="{{ value }}" selected>{{ label }}</option>{% else %}<option value="{{ value }}">{{ label }}</option>{% endif %}{% endfor %}
+        </select></td></tr>
+    {% empty %}<tr><td colspan="2" class="text-body-secondary">No students are enrolled.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="small text-body-secondary">Changing a saved status keeps the earlier one in the history and in the audit log.</p>
+  <div><button class="btn btn-primary" type="submit">Save attendance</button></div>
+</form>
+{% endif %}
+<h2 class="h5">Summary (last {{ dates|length }} sessions)</h2>
+<div class="table-responsive"><table class="table table-sm">
+  <thead><tr><th scope="col">Student</th>{% for d in dates %}<th scope="col">{{ d|date:"d M" }}</th>{% endfor %}<th scope="col">Attendance</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr><td>{{ r.student.name }}</td>{% for m in r.marks %}<td class="small">{{ m|default:"–" }}</td>{% endfor %}
+      <td>{% if r.summary.percent is None %}–{% else %}{{ r.summary.percent }}%{% if r.summary.flagged %} <span class="badge text-bg-danger">Below {{ threshold }}%</span>{% endif %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}My privacy · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">My privacy</h1>
+<p><a href="{% url 'privacy:notice' %}">Read the privacy notice</a>, including your rights over your education records.</p>
+
+<section class="card mb-4"><div class="card-body">
+  <h2 class="h5">Optional uses of your data</h2>
+  <p class="small text-body-secondary">These need your consent. Withdrawing is as easy as giving it and takes effect immediately.</p>
+  {% for key, label, given in optional %}
+  <form method="post" action="{% url 'privacy:consent' key %}" class="d-flex justify-content-between align-items-center border rounded p-2 mb-2">{% csrf_token %}
+    <span>{{ label }} <span class="badge {% if given %}text-bg-success{% else %}text-bg-secondary{% endif %}">{% if given %}On{% else %}Off{% endif %}</span></span>
+    <input type="hidden" name="given" value="{% if given %}0{% else %}1{% endif %}">
+    <button class="btn btn-sm {% if given %}btn-outline-danger{% else %}btn-outline-primary{% endif %}" type="submit">{% if given %}Withdraw consent{% else %}Give consent{% endif %}</button>
+  </form>
+  {% endfor %}
+</div></section>
+
+<section class="card mb-4"><div class="card-body">
+  <h2 class="h5">Requests about your data</h2>
+  <form method="post" action="{% url 'privacy:request_new' %}" class="sentinel-form form-narrow mb-3">{% csrf_token %}
+    {% include "accounts/_form.html" %}
+    <button class="btn btn-primary" type="submit">Send request</button>
+  </form>
+  <table class="table table-sm">
+    <thead><tr><th scope="col">Request</th><th scope="col">Sent</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+    {% for r in requests %}
+      <tr><td>{{ r.get_type_display }}</td><td>{{ r.created_at|date:"d M Y" }}</td><td>{{ r.due_at|date:"d M Y" }}</td><td>{{ r.get_status_display }}</td>
+        <td>{{ r.resolution }}
+          {% if r.type == "access" and r.status == "completed" %}
+            {% if r.export_name and r.export_expires_at > now %}<a class="btn btn-sm btn-outline-primary ms-1" href="{% url 'privacy:export' r.pk %}">Download my data</a> <span class="small text-body-secondary">until {{ r.export_expires_at|date:"d M Y" }}</span>
+            {% elif not r.export_expires_at and not r.export_downloaded_at %}<span class="small text-body-secondary">Your copy is being prepared.</span>
+            {% else %}<span class="small text-body-secondary">The copy has expired.</span>{% endif %}
+          {% endif %}</td></tr>
+    {% empty %}<tr><td colspan="5" class="text-body-secondary">No requests.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div></section>
+
+<section class="card"><div class="card-body">
+  <h2 class="h5">Consent history</h2>
+  <table class="table table-sm mb-0">
+    <thead><tr><th scope="col">Purpose</th><th scope="col">Notice version</th><th scope="col">Given</th><th scope="col">Withdrawn</th></tr></thead>
+    <tbody>{% for c in consents %}<tr><td>{{ c.purpose }}</td><td>{{ c.policy_version }}</td><td>{{ c.given_at|date:"d M Y H:i" }}</td><td>{{ c.withdrawn_at|date:"d M Y H:i"|default:"–" }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div></section>
+{% endblock %}

@@ -79,3 +79,38 @@ Taken automatically by `scripts/screenshots/shoot.py phase6` (seven demo account
 | `07-registrar-approves-change.png` | A change to a locked grade: requested by the Lecturer with a reason, endorsed by the Head of Department, waiting for the Registrar's approval. |
 | `08-audit-grade-workflow.png` | The hash-chained audit log records every step: submission, receipt checks, draft, release, sheet approval, lock, change request, endorsement and approval. |
 | `09-quiz-attempt.png` | A quiz attempt: only questions and options reach the browser (no answers), and the deadline is kept on the server. |
+
+## phase7/ (communication, attendance and advising, 30 Nov 2026)
+
+Taken automatically by `scripts/screenshots/shoot.py phase7` (eight demo accounts, one run).
+
+| File | Caption |
+|---|---|
+| `01-course-page-links.png` | A student's course page: Announcements, Forum and the latest announcement appear only because the student is enrolled. |
+| `02-announcement-student.png` | The Lecturer's announcement as the student sees it; formatting kept, anything else removed by the nh3 allow-list. |
+| `03-forum-student-view.png` | Forum thread for a student: a post the Lecturer hid shows only "hidden by a moderator". |
+| `04-forum-moderator-view.png` | The same thread for the Lecturer: the hidden post is kept as evidence, with who hid it; Hide needs a reason (audited). |
+| `05-compose-contacts-only.png` | New message: the recipient list holds only people the student shares a course with, plus their advisor. No directory, so no account enumeration. |
+| `06-message-recipient.png` | The Lecturer reads the message. Plain text only, auto-escaped. |
+| `07-message-sysadmin-404.png` | The System Administrator opens the same message URL: 404, so even its existence is hidden. |
+| `08-attendance-sheet.png` | Attendance sheet: the Lecturer records a session for enrolled students only; Mona is flagged below 75% (excused absences not counted). |
+| `09-my-attendance.png` | The student's own attendance summary. |
+| `10-advisor-advisee.png` | The Academic Advisor sees their advisee's enrolments, attendance and released grades only (never drafts) and writes notes stored encrypted. |
+| `11-forum-other-course-403.png` | A student of another course is refused the forum (403, logged). |
+| `12-audit-message-and-denial.png` | Audit log: `message.send` (recipient recorded, never the body), the refused `forum.post`, and the advising-notes update. |
+
+## phase8/ (privacy: consent, data-subject requests, breach register, 30 Nov 2026)
+
+Taken automatically by `scripts/screenshots/shoot.py phase8`.
+
+| File | Caption |
+|---|---|
+| `01-privacy-notice-ferpa.png` | Privacy notice v2026-12: purposes and legal bases, retention, rights under PDPL/UK GDPR, the FERPA education-records section, and the 72-hour breach promise. Accepted at first sign-in and again whenever the version changes. |
+| `02-my-privacy-consent-and-request.png` | My privacy: optional e-mail alerts switched on (withdrawable with one click), an access request due in 30 days, and the full consent history by notice version. |
+| `03-dpo-queue.png` | The DPO's queue of open requests, ordered by deadline, with overdue flags. |
+| `04-dpo-request-detail.png` | Handling an access request; the DPO records what was done. Completing it prepares a ZIP of the person's data. |
+| `05-export-step-up.png` | The student must enter a fresh authenticator code to download the copy, even while signed in; the file is sent once, never cached, and deleted after 7 days. |
+| `06-breach-register.png` | Breach register: every breach recorded, with the 72-hour notification deadline. |
+| `07-breach-72h-deadline.png` | A breach 30 hours old: the deadline warning, containment, and the fields for the authority and people notifications and the DPO's decision. |
+| `08-breach-register-registrar-403.png` | The Registrar is refused the breach register (only the DPO and the Security Officer). |
+| `09-audit-privacy.png` | Audit log: consent, request, export and breach steps. |
