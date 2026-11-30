@@ -154,3 +154,22 @@ Text evidence collected on the VM over SSH.
 | `lynis-before.dat.txt` | Lynis 3.0.9 report before hardening: hardening index **60**, 1 warning (pending security updates). |
 | `lynis-after.dat.txt` | Lynis report after `scripts/vm/harden.sh`: hardening index **86**, no warnings (proposal target 80+). |
 | `vm-checks.txt` | UFW policy; LUKS2 data disk (aes-xts-plain64, Argon2id) with the database, file store, exports and Loki bound to it; effective SSH settings; Fail2ban jail; auditd rules loaded; AIDE database; timers; first backup and restore test; Docker daemon defaults; kernel settings; containers; host log sources in Loki; CrowdSec bouncer and scenarios. |
+
+## phase13/ (security testing and remediation, 30 Nov 2026)
+
+Active tools ran against the production image with demo data (`compose.scan.yaml`); the public site got only non-destructive checks. Session cookies are redacted. Summary and test cases: `docs/testing/phase13-security-testing.md`.
+
+| File | Caption |
+|---|---|
+| `wstg-results.md` | 45 scripted OWASP WSTG checks (authentication, sessions, IDOR, privilege escalation, XSS, CSRF, headers, methods, errors, open redirect): **45/45 pass**. |
+| `zap-baseline-student.html` / `.json` | ZAP passive scan signed in as a student (password + TOTP), before the fixes: CORS `*` on static files, missing COEP. |
+| `zap-full-student.html` / `.json` | ZAP authenticated active scan (injection, XSS, traversal and more): no High findings, no injection. |
+| `zap-baseline-student-after.html` / `.json` | The same passive scan after the fixes: the CORS and COEP/CORP findings are gone. |
+| `sqlmap.txt` | sqlmap through Nginx + ModSecurity and straight to Django: not injectable either way; the WAF refused 1,557 probes. |
+| `nikto.txt` | Nikto against the WAF: no server banner, no default files. |
+| `testssl-origin.txt` | testssl.sh at the origin Nginx: TLS 1.2 and 1.3 only, no known TLS weaknesses. |
+| `nmap.txt` | Nmap: laptop Wi-Fi exposure, and segmentation between the edge, app and data networks. |
+| `axe-results.md` | axe-core WCAG 2.2 AA on 18 pages for five roles: 0 violations. |
+| `pip-audit.txt` | Python dependencies: no known vulnerabilities. |
+| `trivy.txt` | Trivy scan of every image, before and after remediation. |
+| `public-checks.txt` | Production VM through the quick tunnel: Nmap (only Cloudflare's front ports; VM listens only on SSH), testssl.sh at Cloudflare's shared edge (TLS 1.0/1.1 still offered there, finding F-01). |

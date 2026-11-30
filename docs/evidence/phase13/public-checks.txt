@@ -1,0 +1,328 @@
+# Public checks (Phase 13), 2026-11-30T15:41:50Z, against https://til-specially-nations-cabin.trycloudflare.com (quick tunnel)
+
+## Nmap, top 1000 TCP ports of the public hostname
+Nmap scan report for til-specially-nations-cabin.trycloudflare.com (104.16.230.132)
+Host is up, received user-set (0.073s latency).
+Other addresses for til-specially-nations-cabin.trycloudflare.com (not scanned): 104.16.231.132 2606:4700::6810:e784 2606:4700::6810:e684
+Not shown: 996 filtered tcp ports (no-response)
+PORT     STATE SERVICE    REASON
+80/tcp   open  http       syn-ack
+443/tcp  open  https      syn-ack
+8080/tcp open  http-proxy syn-ack
+8443/tcp open  https-alt  syn-ack
+Nmap done: 1 IP address (1 host up) scanned in 10.35 seconds
+
+## Ports published by the VM itself (ss -tlnp on the host, non-loopback)
+0.0.0.0:22
+[::]:22
+
+## testssl.sh at the public edge
+
+Testing all IP addresses (port 443): 104.16.230.132 104.16.231.132
+-----------------------------------------------------
+ Start 2026-11-30 15:43:26        -->> 104.16.230.132:443 (til-specially-nations-cabin.trycloudflare.com) <<--
+
+ Further IP addresses:   104.16.231.132 2606:4700::6810:e684
+                         2606:4700::6810:e784 
+ rDNS (104.16.230.132):  --
+ Service detected:       HTTP
+
+ Testing protocols via sockets except NPN+ALPN 
+
+ SSLv2      not offered (OK)
+ SSLv3      not offered (OK)
+ TLS 1      offered (deprecated)
+ TLS 1.1    offered (deprecated)
+ TLS 1.2    offered (OK)
+ TLS 1.3    offered (OK): final
+ NPN/SPDY   h2, http/1.1 (advertised)
+ ALPN/HTTP2 h2, http/1.1 (offered)
+
+ Testing server defaults (Server Hello) 
+
+ TLS extensions (standard)    "server name/#0" "EC point formats/#11"
+                              "application layer protocol negotiation/#16"
+                              "extended master secret/#23"
+                              "compress_certificate/#27" "session ticket/#35"
+                              "supported versions/#43" "key share/#51"
+                              "next protocol/#13172"
+                              "renegotiation info/#65281"
+ Session Ticket RFC 5077 hint 64800 seconds, session tickets keys seems to be rotated < daily
+ SSL Session ID support       yes
+ Session Resumption           Tickets no, ID: no
+ TLS clock skew               +1 sec from localtime
+ Certificate Compression      0002/Brotli
+ Client Authentication        none
+
+  Server Certificate #1
+   Signature Algorithm          SHA256 with RSA
+   Server key size              RSA 2048 bits (exponent is 65537)
+   Server key usage             Digital Signature, Key Encipherment
+   Server extended key usage    TLS Web Server Authentication
+   Serial                       28D093EC7C99728A1324E14370E7EA42 (OK: length 16)
+   Fingerprints                 SHA1 984BE7B91B9CC866179D80246B2037D3D0D9E743
+                                SHA256 B017D97CC57AC3B8B99E9CD4656E9575509A8EB2AC4ABDDB91A03A1105FA4B8A
+   Common Name (CN)             trycloudflare.com 
+   subjectAltName (SAN)         trycloudflare.com *.trycloudflare.com 
+   Trust (hostname)             Ok via SAN wildcard (same w/o SNI)
+                                wildcard certificate could be problematic, see other hosts at
+                                https://search.censys.io/search?resource=hosts&virtual_hosts=INCLUDE&q=B017D97CC57AC3B8B99E9CD4656E9575509A8EB2AC4ABDDB91A03A1105FA4B8A
+   Chain of trust               Ok   
+   EV cert (experimental)       no 
+   Certificate Validity (UTC)   expires < 60 days (34) (2026-10-05 20:58 --> 2027-01-03 21:55)
+   ETS/"eTLS", visibility info  not present
+   Certificate Revocation List  http://c.pki.goog/wr1/x3N6IAHEXuI.crl
+   OCSP URI                     --
+   OCSP stapling                not offered
+   OCSP must staple extension   --
+   DNS CAA RR (experimental)    not offered
+   Certificate Transparency     yes (certificate extension)
+   Certificates provided        3
+   Issuer                       WR1 (Google Trust Services from US)
+   Intermediate cert validity   #1: ok > 40 days (2029-02-20 14:00). WR1 <-- GTS Root R1
+                                #2: ok > 40 days (2028-01-28 00:00). GTS Root R1 <-- GlobalSign Root CA
+   Intermediate Bad OCSP (exp.) Ok
+
+  Server Certificate #2
+   Signature Algorithm          ECDSA with SHA256
+   Server key size              EC 256 bits (curve P-256)
+   Server key usage             Digital Signature
+   Server extended key usage    TLS Web Server Authentication
+   Serial                       3DCFDEA8F4A0C4AD1397CE4790E2AF8F (OK: length 16)
+   Fingerprints                 SHA1 A25592F93A527B05C8552C398E45BE7DBE59A5FF
+                                SHA256 3385C173E2896FB809E26ACDB51A973E5EB4F00B0E49448B0BC87C1743E33125
+   Common Name (CN)             trycloudflare.com 
+   subjectAltName (SAN)         trycloudflare.com *.trycloudflare.com 
+   Trust (hostname)             Ok via SAN wildcard (same w/o SNI)
+                                wildcard certificate could be problematic, see other hosts at
+                                https://search.censys.io/search?resource=hosts&virtual_hosts=INCLUDE&q=3385C173E2896FB809E26ACDB51A973E5EB4F00B0E49448B0BC87C1743E33125
+   Chain of trust               Ok   
+   EV cert (experimental)       no 
+   Certificate Validity (UTC)   expires < 60 days (34) (2026-10-05 20:58 --> 2027-01-03 21:58)
+   ETS/"eTLS", visibility info  not present
+   Certificate Revocation List  http://c.pki.goog/we1/1HCNUKG0PWA.crl
+   OCSP URI                     --
+   OCSP stapling                not offered
+   OCSP must staple extension   --
+   DNS CAA RR (experimental)    not offered
+   Certificate Transparency     yes (certificate extension)
+   Certificates provided        3
+   Issuer                       WE1 (Google Trust Services from US)
+   Intermediate cert validity   #1: ok > 40 days (2029-02-20 14:00). WE1 <-- GTS Root R4
+                                #2: ok > 40 days (2028-01-28 00:00). GTS Root R4 <-- GlobalSign Root CA
+   Intermediate Bad OCSP (exp.) Ok
+
+
+ Testing HTTP header response @ "/" 
+
+ HTTP Status Code             200 OK
+ HTTP clock skew              +2 sec from localtime
+ Strict Transport Security    365 days=31536000 s, includeSubDomains, preload
+ Public Key Pinning           --
+ Server banner                cloudflare
+ Application banner           --
+ Cookie(s)                    1 issued: 1/1 secure, 1/1 HttpOnly
+ Security headers             X-Frame-Options: DENY
+                              X-Content-Type-Options: nosniff
+                              Content-Security-Policy: object-src 'none';
+                                frame-ancestors 'none'; img-src 'self' data:;
+                                form-action 'self'; upgrade-insecure-requests;
+                                connect-src 'self'; script-src 'self';
+                                default-src 'self'; font-src 'self'; style-src
+                                'self'; base-uri 'none'
+                              Permissions-Policy: accelerometer=(), camera=(),
+                                geolocation=(), gyroscope=(), magnetometer=(),
+                                microphone=(), payment=(), usb=()
+                              Cross-Origin-Opener-Policy: same-origin
+                              Cross-Origin-Resource-Policy: same-origin
+                              Cross-Origin-Embedder-Policy: require-corp
+                              Referrer-Policy: strict-origin-when-cross-origin
+ Reverse Proxy banner         --
+
+
+ Testing vulnerabilities 
+
+ Heartbleed (CVE-2014-0160)                not vulnerable (OK), no heartbeat extension
+ CCS (CVE-2014-0224)                       not vulnerable (OK)
+ Ticketbleed (CVE-2016-9244), experiment.  not vulnerable (OK)
+ ROBOT                                     not vulnerable (OK)
+ Secure Renegotiation (RFC 5746)           supported (OK)
+ Secure Client-Initiated Renegotiation     not vulnerable (OK)
+ CRIME, TLS (CVE-2012-4929)                not vulnerable (OK)
+ BREACH (CVE-2013-3587)                    potentially NOT ok, "gzip" HTTP compression detected. - only supplied "/" tested
+                                           Can be ignored for static pages or if no secrets in the page
+ POODLE, SSL (CVE-2014-3566)               not vulnerable (OK), no SSLv3 support
+ TLS_FALLBACK_SCSV (RFC 7507)              Downgrade attack prevention supported (OK)
+ SWEET32 (CVE-2016-2183, CVE-2016-6329)    VULNERABLE, uses 64 bit block ciphers
+ FREAK (CVE-2015-0204)                     not vulnerable (OK)
+ DROWN (CVE-2016-0800, CVE-2016-0703)      not vulnerable on this host and port (OK)
+                                           make sure you don't use this certificate elsewhere with SSLv2 enabled services, see
+                                           https://search.censys.io/search?resource=hosts&virtual_hosts=INCLUDE&q=B017D97CC57AC3B8B99E9CD4656E9575509A8EB2AC4ABDDB91A03A1105FA4B8A
+ LOGJAM (CVE-2015-4000), experimental      not vulnerable (OK): no DH EXPORT ciphers, no DH key detected with <= TLS 1.2
+ BEAST (CVE-2011-3389)                     TLS1: ECDHE-RSA-AES128-SHA
+                                                 AES128-SHA
+                                                 ECDHE-RSA-AES256-SHA
+                                                 AES256-SHA DES-CBC3-SHA 
+                                           VULNERABLE -- but also supports higher protocols  TLSv1.1 TLSv1.2 (likely mitigated)
+ LUCKY13 (CVE-2013-0169), experimental     potentially VULNERABLE, uses obsolete cipher block chaining ciphers with TLS, see server prefs.
+ Winshock (CVE-2014-6321), experimental    not vulnerable (OK)
+ RC4 (CVE-2013-2566, CVE-2015-2808)        no RC4 ciphers detected (OK)
+
+
+ Done 2026-11-30 15:46:39 [ 212s] -->> 104.16.230.132:443 (til-specially-nations-cabin.trycloudflare.com) <<--
+
+-----------------------------------------------------
+ Start 2026-11-30 15:46:40        -->> 104.16.231.132:443 (til-specially-nations-cabin.trycloudflare.com) <<--
+
+ Further IP addresses:   104.16.230.132 2606:4700::6810:e684
+                         2606:4700::6810:e784 
+ rDNS (104.16.231.132):  --
+ Service detected:       HTTP
+
+ Testing protocols via sockets except NPN+ALPN 
+
+ SSLv2      not offered (OK)
+ SSLv3      not offered (OK)
+ TLS 1      offered (deprecated)
+ TLS 1.1    offered (deprecated)
+ TLS 1.2    offered (OK)
+ TLS 1.3    offered (OK): final
+ NPN/SPDY   h2, http/1.1 (advertised)
+ ALPN/HTTP2 h2, http/1.1 (offered)
+
+ Testing server defaults (Server Hello) 
+
+ TLS extensions (standard)    "server name/#0" "EC point formats/#11"
+                              "application layer protocol negotiation/#16"
+                              "extended master secret/#23"
+                              "compress_certificate/#27" "session ticket/#35"
+                              "supported versions/#43" "key share/#51"
+                              "next protocol/#13172"
+                              "renegotiation info/#65281"
+ Session Ticket RFC 5077 hint 64799 seconds, session tickets keys seems to be rotated < daily
+ SSL Session ID support       yes
+ Session Resumption           Tickets: yes, ID: no
+ TLS clock skew               0 sec from localtime
+ Certificate Compression      0002/Brotli
+ Client Authentication        none
+
+  Server Certificate #1
+   Signature Algorithm          SHA256 with RSA
+   Server key size              RSA 2048 bits (exponent is 65537)
+   Server key usage             Digital Signature, Key Encipherment
+   Server extended key usage    TLS Web Server Authentication
+   Serial                       28D093EC7C99728A1324E14370E7EA42 (OK: length 16)
+   Fingerprints                 SHA1 984BE7B91B9CC866179D80246B2037D3D0D9E743
+                                SHA256 B017D97CC57AC3B8B99E9CD4656E9575509A8EB2AC4ABDDB91A03A1105FA4B8A
+   Common Name (CN)             trycloudflare.com 
+   subjectAltName (SAN)         trycloudflare.com *.trycloudflare.com 
+   Trust (hostname)             Ok via SAN wildcard (same w/o SNI)
+                                wildcard certificate could be problematic, see other hosts at
+                                https://search.censys.io/search?resource=hosts&virtual_hosts=INCLUDE&q=B017D97CC57AC3B8B99E9CD4656E9575509A8EB2AC4ABDDB91A03A1105FA4B8A
+   Chain of trust               Ok   
+   EV cert (experimental)       no 
+   Certificate Validity (UTC)   expires < 60 days (34) (2026-10-05 20:58 --> 2027-01-03 21:55)
+   ETS/"eTLS", visibility info  not present
+   Certificate Revocation List  http://c.pki.goog/wr1/x3N6IAHEXuI.crl
+   OCSP URI                     --
+   OCSP stapling                not offered
+   OCSP must staple extension   --
+   DNS CAA RR (experimental)    not offered
+   Certificate Transparency     yes (certificate extension)
+   Certificates provided        3
+   Issuer                       WR1 (Google Trust Services from US)
+   Intermediate cert validity   #1: ok > 40 days (2029-02-20 14:00). WR1 <-- GTS Root R1
+                                #2: ok > 40 days (2028-01-28 00:00). GTS Root R1 <-- GlobalSign Root CA
+   Intermediate Bad OCSP (exp.) Ok
+
+  Server Certificate #2
+   Signature Algorithm          ECDSA with SHA256
+   Server key size              EC 256 bits (curve P-256)
+   Server key usage             Digital Signature
+   Server extended key usage    TLS Web Server Authentication
+   Serial                       3DCFDEA8F4A0C4AD1397CE4790E2AF8F (OK: length 16)
+   Fingerprints                 SHA1 A25592F93A527B05C8552C398E45BE7DBE59A5FF
+                                SHA256 3385C173E2896FB809E26ACDB51A973E5EB4F00B0E49448B0BC87C1743E33125
+   Common Name (CN)             trycloudflare.com 
+   subjectAltName (SAN)         trycloudflare.com *.trycloudflare.com 
+   Trust (hostname)             Ok via SAN wildcard (same w/o SNI)
+                                wildcard certificate could be problematic, see other hosts at
+                                https://search.censys.io/search?resource=hosts&virtual_hosts=INCLUDE&q=3385C173E2896FB809E26ACDB51A973E5EB4F00B0E49448B0BC87C1743E33125
+   Chain of trust               Ok   
+   EV cert (experimental)       no 
+   Certificate Validity (UTC)   expires < 60 days (34) (2026-10-05 20:58 --> 2027-01-03 21:58)
+   ETS/"eTLS", visibility info  not present
+   Certificate Revocation List  http://c.pki.goog/we1/1HCNUKG0PWA.crl
+   OCSP URI                     --
+   OCSP stapling                not offered
+   OCSP must staple extension   --
+   DNS CAA RR (experimental)    not offered
+   Certificate Transparency     yes (certificate extension)
+   Certificates provided        3
+   Issuer                       WE1 (Google Trust Services from US)
+   Intermediate cert validity   #1: ok > 40 days (2029-02-20 14:00). WE1 <-- GTS Root R4
+                                #2: ok > 40 days (2028-01-28 00:00). GTS Root R4 <-- GlobalSign Root CA
+   Intermediate Bad OCSP (exp.) Ok
+
+
+ Testing HTTP header response @ "/" 
+
+ HTTP Status Code             200 OK
+ HTTP clock skew              +2 sec from localtime
+ Strict Transport Security    365 days=31536000 s, includeSubDomains, preload
+ Public Key Pinning           --
+ Server banner                cloudflare
+ Application banner           --
+ Cookie(s)                    1 issued: 1/1 secure, 1/1 HttpOnly
+ Security headers             X-Frame-Options: DENY
+                              X-Content-Type-Options: nosniff
+                              Content-Security-Policy: object-src 'none';
+                                frame-ancestors 'none'; img-src 'self' data:;
+                                form-action 'self'; upgrade-insecure-requests;
+                                connect-src 'self'; script-src 'self';
+                                default-src 'self'; font-src 'self'; style-src
+                                'self'; base-uri 'none'
+                              Permissions-Policy: accelerometer=(), camera=(),
+                                geolocation=(), gyroscope=(), magnetometer=(),
+                                microphone=(), payment=(), usb=()
+                              Cross-Origin-Opener-Policy: same-origin
+                              Cross-Origin-Resource-Policy: same-origin
+                              Cross-Origin-Embedder-Policy: require-corp
+                              Referrer-Policy: strict-origin-when-cross-origin
+ Reverse Proxy banner         --
+
+
+ Testing vulnerabilities 
+
+ Heartbleed (CVE-2014-0160)                not vulnerable (OK), no heartbeat extension
+ CCS (CVE-2014-0224)                       not vulnerable (OK)
+ Ticketbleed (CVE-2016-9244), experiment.  not vulnerable (OK)
+ ROBOT                                     not vulnerable (OK)
+ Secure Renegotiation (RFC 5746)           supported (OK)
+ Secure Client-Initiated Renegotiation     not vulnerable (OK)
+ CRIME, TLS (CVE-2012-4929)                not vulnerable (OK)
+ BREACH (CVE-2013-3587)                    potentially NOT ok, "gzip" HTTP compression detected. - only supplied "/" tested
+                                           Can be ignored for static pages or if no secrets in the page
+ POODLE, SSL (CVE-2014-3566)               not vulnerable (OK), no SSLv3 support
+ TLS_FALLBACK_SCSV (RFC 7507)              Downgrade attack prevention supported (OK)
+ SWEET32 (CVE-2016-2183, CVE-2016-6329)    VULNERABLE, uses 64 bit block ciphers
+ FREAK (CVE-2015-0204)                     not vulnerable (OK)
+ DROWN (CVE-2016-0800, CVE-2016-0703)      not vulnerable on this host and port (OK)
+                                           make sure you don't use this certificate elsewhere with SSLv2 enabled services, see
+                                           https://search.censys.io/search?resource=hosts&virtual_hosts=INCLUDE&q=B017D97CC57AC3B8B99E9CD4656E9575509A8EB2AC4ABDDB91A03A1105FA4B8A
+ LOGJAM (CVE-2015-4000), experimental      not vulnerable (OK): no DH EXPORT ciphers, no DH key detected with <= TLS 1.2
+ BEAST (CVE-2011-3389)                     TLS1: ECDHE-RSA-AES128-SHA
+                                                 AES128-SHA
+                                                 ECDHE-RSA-AES256-SHA
+                                                 AES256-SHA DES-CBC3-SHA 
+                                           VULNERABLE -- but also supports higher protocols  TLSv1.1 TLSv1.2 (likely mitigated)
+ LUCKY13 (CVE-2013-0169), experimental     potentially VULNERABLE, uses obsolete cipher block chaining ciphers with TLS, see server prefs.
+ Winshock (CVE-2014-6321), experimental    not vulnerable (OK)
+ RC4 (CVE-2013-2566, CVE-2015-2808)        no RC4 ciphers detected (OK)
+
+
+ Done 2026-11-30 15:49:56 [ 409s] -->> 104.16.231.132:443 (til-specially-nations-cabin.trycloudflare.com) <<--
+
+-----------------------------------------------------
+Done testing now all IP addresses (on port 443): 104.16.230.132 104.16.231.132
+

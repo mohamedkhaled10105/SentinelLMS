@@ -39,7 +39,7 @@ SENTINEL_HOSTNAME=$host
 COMPOSE_PROFILES=quicktunnel
 EOF
 
-docker compose build web nginx   # nginx: config rendered at build time for this hostname
+docker compose build web nginx postgres redis   # nginx: config rendered at build time for this hostname
 docker compose up -d postgres redis
 docker compose run --rm migrate
 docker compose up -d
