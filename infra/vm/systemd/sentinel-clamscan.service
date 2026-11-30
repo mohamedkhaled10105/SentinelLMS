@@ -1,0 +1,9 @@
+[Unit]
+Description=SentinelLMS daily host malware scan (through the clamav container)
+
+[Service]
+Type=oneshot
+Nice=10
+IOSchedulingClass=idle
+ExecStart=/usr/bin/clamdscan --config-file=/etc/sentinel/clamd-remote.conf --stream --infected --log=/var/log/sentinel/clamscan.log /home /opt/sentinellms /etc /tmp /var/tmp
+SuccessExitStatus=0 1

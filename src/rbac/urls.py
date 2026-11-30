@@ -13,4 +13,5 @@ urlpatterns = [
     path("security/", views.security_console, name="security"),
     path("security/action/", views.security_action, name="security_action"),
     path("awareness/", views.awareness, name="awareness"),
+    path("access-review/", views.access_review, name="access_review"),
 ]

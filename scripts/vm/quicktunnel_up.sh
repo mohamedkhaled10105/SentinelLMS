@@ -20,10 +20,13 @@ chmod 700 secrets secrets/tls
 find secrets -type f -exec chmod 644 {} +
 chmod 600 secrets/tls/internal-ca.key   # the CA key is never mounted into a container
 
-docker compose --profile quicktunnel up -d cloudflared
+# Always a fresh quick tunnel: an old one expires (e.g. while the VM was suspended), and its
+# hostname must not be reused. Only log lines written after this restart are read.
+started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+docker compose --profile quicktunnel up -d --force-recreate cloudflared
 host=""
 for _ in $(seq 1 45); do
-    host=$(docker compose --profile quicktunnel logs cloudflared 2>&1 \
+    host=$(docker compose --profile quicktunnel logs --since "$started" cloudflared 2>&1 \
         | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | tail -1 | sed 's#^https://##' || true)
     [ -n "$host" ] && break
     sleep 2

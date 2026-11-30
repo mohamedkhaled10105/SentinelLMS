@@ -53,5 +53,18 @@ def nav(request):
                 access.has_any(user, p) for p in ("course.propose", "course.approve", "offering.create")
             ),
             "awareness_pending": has_staff_grant and not access.awareness_acknowledged(user),
+            **_access_review_flags(user),
         }
     }
+
+
+def _access_review_flags(user) -> dict:
+    """Heads of Department: link to the quarterly access review, flagged when one is due."""
+    if not access.has_any(user, "role.assign_dept_staff"):
+        return {"access_review": False, "access_review_due": False}
+    from organisation.models import Department
+
+    from . import review
+
+    mine = [d for d in Department.objects.all() if access.has_perm(user, "role.assign_dept_staff", d)]
+    return {"access_review": bool(mine), "access_review_due": any(review.due(d) for d in mine)}

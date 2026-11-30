@@ -30,6 +30,7 @@
     {% if NAV.course_admin %}<li><a href="{% url 'courses:admin' %}">Course administration</a></li>{% endif %}
     <li><a href="{% url 'rbac:my_roles' %}">My roles</a></li>
     {% if NAV.roles %}<li><a href="{% url 'rbac:roles' %}">Role assignments</a></li>{% endif %}
+    {% if NAV.access_review %}<li><a href="{% url 'rbac:access_review' %}">Quarterly access review{% if NAV.access_review_due %} <span class="badge text-bg-warning">due</span>{% endif %}</a></li>{% endif %}
     {% if NAV.helpdesk %}<li><a href="{% url 'rbac:helpdesk' %}">Helpdesk console</a></li>{% endif %}
     {% if NAV.security %}<li><a href="{% url 'rbac:security' %}">Security console: events and audit log</a></li>{% endif %}
   </ul>

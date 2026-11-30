@@ -280,3 +280,65 @@ def awareness(request):
         messages.success(request, "Thank you. Your staff roles are now active.")
         return redirect("rbac:my_roles")
     return render(request, "rbac/awareness.html", {"form": form, "done": done})
+
+
+# --------------------------------------------------------------------------- quarterly access review
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def access_review(request):
+    """Heads of Department confirm or revoke the Lecturer/TA grants in their department each quarter."""
+    from organisation.models import Department
+
+    from . import review
+
+    departments = [
+        d
+        for d in Department.objects.order_by("name")
+        if access.has_perm(request.user, "role.assign_dept_staff", d)
+    ]
+    if not departments:
+        raise PermissionDenied("role.assign_dept_staff")
+    department = next((d for d in departments if str(d.pk) == request.GET.get("dept")), departments[0])
+    if request.method == "POST":
+        action = request.POST.get("action")
+        try:
+            if action in ("confirm", "revoke"):
+                grant_obj = get_object_or_404(
+                    UserRole.objects.select_related("role", "user"), pk=request.POST.get("grant")
+                )
+                if grant_obj not in [r.grant for r in review.department_grants(department)]:
+                    raise PermissionDenied("access_review.grant")
+                if action == "confirm":
+                    review.confirm(actor=request.user, grant=grant_obj, request=request)
+                else:
+                    reason = (request.POST.get("reason") or "").strip()
+                    if not reason:
+                        raise ValidationError("Give a reason for revoking.")
+                    services.revoke_role(
+                        actor=request.user,
+                        grant=grant_obj,
+                        reason=f"[access review] {reason}",
+                        request=request,
+                    )
+            elif action == "complete":
+                summary = review.complete(actor=request.user, department=department, request=request)
+                messages.success(request, f"Access review completed: {summary['grants']} grants confirmed.")
+            else:
+                raise ValidationError("Unknown action.")
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+        return redirect(f"{reverse('rbac:access_review')}?{urlencode({'dept': department.pk})}")
+    last = review.last_review(department)
+    return render(
+        request,
+        "rbac/access_review.html",
+        {
+            "departments": departments,
+            "department": department,
+            "rows": review.department_grants(department),
+            "last_review": last,
+            "next_due": (last + review.REVIEW_EVERY) if last else None,
+            "overdue": review.due(department),
+        },
+    )

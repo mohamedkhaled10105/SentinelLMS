@@ -1,0 +1,15 @@
+# Strong checksums for the integrity database (Lynis FINT-4402)
+Checksums = sha512
+# SentinelLMS: AIDE exclusions. Docker's storage, logs and the encrypted data disk change all the
+# time and are covered by other controls (image digests, Loki, restic); watching them would only
+# produce noise. Everything else (binaries, /etc, /opt/sentinellms code) stays monitored.
+!/var/lib/docker
+!/var/lib/containerd
+!/srv/data
+!/var/log
+!/var/lib/aide
+!/var/cache
+!/tmp
+!/var/tmp
+!/run
+!/opt/sentinellms/\.env$

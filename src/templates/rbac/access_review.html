@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Access review · {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1 class="h3">Quarterly access review: {{ department.name }}</h1>
+{% if departments|length > 1 %}<p class="small">{% for d in departments %}<a href="?dept={{ d.pk }}">{{ d.name }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+<p class="text-body-secondary">Confirm that each person still needs their teaching role, or revoke it. Every decision is recorded in the audit log.
+  Last completed review: {{ last_review|date:"d M Y"|default:"never" }}{% if next_due %} · next due {{ next_due|date:"d M Y" }}{% endif %}.</p>
+{% if overdue %}<div class="alert alert-warning">A review is due for this department.</div>{% endif %}
+<table class="table table-sm align-middle">
+  <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Offering</th><th scope="col">Granted</th><th scope="col">Last sign-in</th><th scope="col">Confirmed</th><th scope="col">Decision</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+    <tr>
+      <td>{{ r.grant.user.name }} <span class="small text-body-secondary">{{ r.grant.user.university_id }}</span></td>
+      <td>{{ r.grant.role.name }}</td>
+      <td>{{ r.offering.course.code }} {{ r.offering.term.code }}-{{ r.offering.section }}</td>
+      <td class="small">{{ r.grant.created_at|date:"d M Y" }}</td>
+      <td class="small">{{ r.grant.user.last_login|date:"d M Y"|default:"never" }}</td>
+      <td class="small">{{ r.confirmed_at|date:"d M Y"|default:"–" }}</td>
+      <td>
+        <form method="post" class="d-flex gap-1 m-0">{% csrf_token %}
+          <input type="hidden" name="grant" value="{{ r.grant.pk }}">
+          <button class="btn btn-outline-success btn-sm" name="action" value="confirm" type="submit">Still needed</button>
+          <input class="form-control form-control-sm w-reason" name="reason" maxlength="200" placeholder="Reason to revoke" aria-label="Reason to revoke {{ r.grant.user.name }}">
+          <button class="btn btn-outline-danger btn-sm" name="action" value="revoke" type="submit">Revoke</button>
+        </form>
+      </td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="text-body-secondary">No Lecturer or TA roles in this department.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<form method="post">{% csrf_token %}<button class="btn btn-primary" name="action" value="complete" type="submit">Complete the review</button></form>
+{% endblock %}

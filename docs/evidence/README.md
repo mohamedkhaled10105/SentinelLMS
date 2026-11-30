@@ -144,3 +144,13 @@ Taken automatically by `scripts/screenshots/shoot.py phase11` after a live drill
 | `03-security-dashboard.png` | Security overview: security events by type, failed logins by IP, WAF blocks, HTTP status codes, audit actions, log volume per service, and the latest security events. |
 | `04-alert-emails.png` | The alert e-mails delivered to the Security Officer (Mailpit in development; Brevo in production). |
 | `05-alert-email-detail.png` | One alert e-mail: summary, description, ATT&CK technique and the runbook link. |
+
+## phase12/ (VM hardening, encryption at rest, backups, 30 Nov 2026)
+
+Text evidence collected on the VM over SSH.
+
+| File | Caption |
+|---|---|
+| `lynis-before.dat.txt` | Lynis 3.0.9 report before hardening: hardening index **60**, 1 warning (pending security updates). |
+| `lynis-after.dat.txt` | Lynis report after `scripts/vm/harden.sh`: hardening index **86**, no warnings (proposal target 80+). |
+| `vm-checks.txt` | UFW policy; LUKS2 data disk (aes-xts-plain64, Argon2id) with the database, file store, exports and Loki bound to it; effective SSH settings; Fail2ban jail; auditd rules loaded; AIDE database; timers; first backup and restore test; Docker daemon defaults; kernel settings; containers; host log sources in Loki; CrowdSec bouncer and scenarios. |

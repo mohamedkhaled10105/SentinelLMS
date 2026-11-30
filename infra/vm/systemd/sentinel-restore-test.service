@@ -1,0 +1,11 @@
+[Unit]
+Description=SentinelLMS monthly restore test
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/bin/bash /opt/sentinellms/scripts/vm/restore_test.sh
+StandardOutput=append:/var/log/sentinel/restore-test.log
+StandardError=append:/var/log/sentinel/restore-test.log

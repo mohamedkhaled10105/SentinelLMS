@@ -1,0 +1,9 @@
+[Unit]
+Description=SentinelLMS nightly hashed log export (Phase 11)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/sentinellms
+ExecStart=/usr/bin/docker compose --profile jobs run --rm logexport

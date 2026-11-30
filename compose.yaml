@@ -171,6 +171,13 @@ services:
     <<: *hardening
     image: sentinellms-app:${APP_TAG:-latest}
     command: ["celery", "-A", "sentinel", "beat", "-l", "INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    # beat has no web port: healthy while it keeps saving its schedule (it syncs every few minutes).
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,sys,time; sys.exit(0 if time.time() - os.path.getmtime('/tmp/celerybeat-schedule') < 600 else 1)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     networks: [data]
     depends_on:
       redis: { condition: service_healthy }
@@ -202,7 +209,8 @@ services:
   # it is opt-in (--profile scan, see compose.dev.yaml).
   clamav:
     image: clamav/clamav:${CLAMAV_IMAGE_TAG:-stable}
-    networks: [app]
+    networks:
+      app: { ipv4_address: 172.30.1.30 }   # fixed: the VM's daily host scan streams files to this clamd
     environment:
       CLAMD_CONF_ConcurrentDatabaseReload: "no"   # reload signatures in place: no second copy in RAM
       CLAMD_CONF_StreamMaxLength: "26M"          # just above the 25 MB upload limit
@@ -313,12 +321,14 @@ services:
     # those root-owned files; all capabilities are dropped and the root filesystem is read-only.
     # The Docker socket is NOT mounted (proposal 5.4).
     user: "0:0"
+    group_add: ["4"]   # adm: read the VM's security logs (auth, UFW, Fail2ban, AIDE) without extra privileges
     command: ["run", "--storage.path=/alloy-data", "--server.http.listen-addr=0.0.0.0:12345", "/etc/alloy/config.alloy"]
     networks: [mon]
     depends_on: [loki]
     volumes:
       - ./docker/alloy/config.alloy:/etc/alloy/config.alloy:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/log:/host/log:ro           # VM security logs: auth, auditd, UFW, Fail2ban, AIDE, jobs (Phase 12)
       - alloydata:/alloy-data
     tmpfs: [/tmp]
     mem_limit: 192m

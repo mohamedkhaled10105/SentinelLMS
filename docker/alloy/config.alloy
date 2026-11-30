@@ -69,6 +69,38 @@ loki.process "docker" {
   forward_to = [loki.write.local.receiver]
 }
 
+// Phase 12: the VM's own security logs (proposal 5.7 sources: auth.log, auditd, AIDE, UFW,
+// Fail2ban, plus the backup, restore-test and malware-scan job logs). Each file gets a `source`
+// label. Missing files (e.g. on the development machine) are simply skipped.
+local.file_match "host" {
+  path_targets = [
+    {"__path__" = "/host/log/auth.log",              "source" = "auth"},
+    {"__path__" = "/host/log/audit/audit.log",       "source" = "auditd"},
+    {"__path__" = "/host/log/ufw.log",               "source" = "ufw"},
+    {"__path__" = "/host/log/fail2ban.log",          "source" = "fail2ban"},
+    {"__path__" = "/host/log/aide/aide.log",         "source" = "aide"},
+    {"__path__" = "/host/log/sentinel/backup.log",   "source" = "backup"},
+    {"__path__" = "/host/log/sentinel/restore-test.log", "source" = "restore_test"},
+    {"__path__" = "/host/log/sentinel/clamscan.log", "source" = "clamscan"},
+  ]
+  sync_period = "30s"
+}
+
+loki.source.file "host" {
+  targets    = local.file_match.host.targets
+  forward_to = [loki.process.host.receiver]
+}
+
+loki.process "host" {
+  stage.static_labels {
+    values = { project = "sentinellms", host = "vm" }
+  }
+  stage.label_drop {
+    values = ["filename"]
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
 loki.write "local" {
   endpoint {
     url = "http://loki:3100/loki/api/v1/push"

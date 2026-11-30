@@ -1,0 +1,106 @@
+# SentinelLMS VM checks after Phase 12 hardening (30 Nov 2026), collected over SSH
+## UFW
+Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp                     ALLOW IN    10.0.2.0/24                # SSH via VirtualBox NAT (laptop 127.0.0.1:2222); Fail2ban bans guessing
+
+
+## LUKS data disk
+Version:       	2
+	Key:        512 bits
+	Cipher:     aes-xts-plain64
+	Cipher key: 512 bits
+	PBKDF:      argon2id
+/dev/mapper/sentinel-data /srv/data rw,nosuid,nodev,noexec,relatime
+
+## Volumes on the encrypted disk
+sentinellms_pgdata -> /srv/data/pgdata
+sentinellms_filestore -> /srv/data/filestore
+
+Error response from daemon: get sentinellms_logexports: no such volume
+sentinellms_lokidata -> /srv/data/lokidata
+
+## SSH effective settings
+maxauthtries 3
+permitrootlogin no
+passwordauthentication no
+x11forwarding no
+allowtcpforwarding local
+allowusers mohamed
+authenticationmethods publickey
+
+## Fail2ban
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	0
+|  |- Total failed:	0
+
+## auditd rules loaded
+21
+-a always,exit -S all -F path=/usr/bin/sudo -F perm=x -F auid>=1000 -F auid!=-1 -F key=privileged
+-a always,exit -S all -F path=/usr/bin/su -F perm=x -F auid>=1000 -F auid!=-1 -F key=privileged
+-a always,exit -S all -F path=/usr/bin/passwd -F perm=x -F auid>=1000 -F auid!=-1 -F key=privileged
+-w /opt/sentinellms/compose.yaml -p wa -k sentinel_deploy
+
+## AIDE
+-rw------- 1 root root 25926569 Nov 30 12:31 /var/lib/aide/aide.db
+Checksums = sha512
+
+## Timers
+Tue 2026-12-01 00:33:26 UTC      10h -                                      - sentinel-logexport.timer       sentinel-logexport.service
+Tue 2026-12-01 02:02:14 UTC      12h -                                      - dailyaidecheck.timer           dailyaidecheck.service
+Tue 2026-12-01 02:33:27 UTC      12h -                                      - sentinel-backup.timer          sentinel-backup.service
+Tue 2026-12-01 03:42:06 UTC      13h -                                      - sentinel-clamscan.timer        sentinel-clamscan.service
+Tue 2026-12-01 04:00:00 UTC      14h -                                      - sentinel-restore-test.timer    sentinel-restore-test.service
+
+## Backup and restore test
+
+no errors were found
+backup ok 2026-11-30T13:01:32Z
+restored: 11 users, 0 grades, 12 audit rows; 0 files in the file store (live audit rows now: 12)
+restore test ok 2026-11-30T13:02:34Z
+
+## Docker daemon
+{
+  "icc": false,
+  "no-new-privileges": true,
+  "live-restore": true,
+  "userland-proxy": false,
+  "log-driver": "json-file",
+  "log-opts": { "max-size": "10m", "max-file": "5" }
+}
+
+## Kernel samples
+kernel.kptr_restrict = 2
+kernel.dmesg_restrict = 1
+net.ipv4.conf.all.accept_redirects = 0
+net.ipv4.tcp_syncookies = 1
+
+## Containers
+sentinellms-alloy-1 Up 50 minutes
+sentinellms-beat-1 Up 44 minutes (unhealthy)
+sentinellms-clamav-1 Up 50 minutes (healthy)
+sentinellms-cloudflared-1 Up 47 minutes
+sentinellms-grafana-1 Up 50 minutes
+sentinellms-loki-1 Up 50 minutes
+sentinellms-nginx-1 Up 44 minutes (unhealthy)
+sentinellms-postgres-1 Up 50 minutes (healthy)
+sentinellms-redis-1 Up 50 minutes (healthy)
+sentinellms-web-1 Up 44 minutes (healthy)
+sentinellms-worker-1 Up 44 minutes (unhealthy)
+
+## Host logs in Loki
+{"status":"success","data":["auditd","auth","backup","fail2ban","restore_test"]}
+
+## CrowdSec
+active
+active
+name,revoked,version
+FirewallBouncer-JaT945Id19LqyHBCG93t37bZpmCOVosx,validated,-
+crowdsecurity/linux,enabled
+crowdsecurity/sshd,enabled

@@ -1,0 +1,11 @@
+[Unit]
+Description=SentinelLMS nightly encrypted backup (restic + pg_dump)
+Requires=docker.service
+After=docker.service sentinel-logexport.service
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/bin/bash /opt/sentinellms/scripts/vm/backup.sh
+StandardOutput=append:/var/log/sentinel/backup.log
+StandardError=append:/var/log/sentinel/backup.log
