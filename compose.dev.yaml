@@ -101,3 +101,21 @@ services:
     cap_drop: ["ALL"]
     tmpfs: [/tmp]
     mem_limit: 64m
+
+  # Phase 11: alert e-mails go to Mailpit in development (http://localhost:8025).
+  grafana:
+    environment:
+      GF_SMTP_HOST: mailpit:1025
+      GF_SMTP_STARTTLS_POLICY: NoStartTLS
+      GF_SMTP_FROM_ADDRESS: alerts@sentinellms.local
+      GF_SERVER_ROOT_URL: http://localhost:3000
+
+  logexport:
+    image: sentinellms-app:dev
+    environment:
+      <<: *dev-env
+      LOKI_URL: http://loki:3100
+      SENTINEL_LOG_EXPORT_DIR: /exports
+    volumes:
+      - ./src:/app:ro
+      - logexports:/exports

@@ -1,0 +1,76 @@
+// Grafana Alloy: ships every SentinelLMS container's log to Loki (proposal 5.7).
+// It reads Docker's json-file logs read-only from the host directory. The Docker socket is never
+// mounted (proposal 5.4), so the container name comes from the `tag` the logging driver adds.
+
+local.file_match "docker" {
+  path_targets = [{"__path__" = "/var/lib/docker/containers/*/*-json.log"}]
+  sync_period  = "10s"
+}
+
+loki.source.file "docker" {
+  targets       = local.file_match.docker.targets
+  forward_to    = [loki.process.docker.receiver]
+  tail_from_end = true
+}
+
+loki.process "docker" {
+  // Docker's wrapper: {"log": "...", "stream": "stdout", "attrs": {"tag": "sentinellms-web-1"}, "time": "..."}
+  stage.json {
+    expressions = { output = "log", stream = "stream", tag = "attrs.tag", ts = "time" }
+  }
+  stage.timestamp {
+    source = "ts"
+    format = "RFC3339Nano"
+  }
+  stage.regex {
+    source     = "tag"
+    expression = `^(?P<project>[a-z0-9]+)-(?P<service>[a-z0-9_-]+?)-\d+$`
+  }
+  stage.labels {
+    values = { project = "", service = "", stream = "" }
+  }
+  // Only SentinelLMS: other projects on the same Docker host are not collected.
+  stage.match {
+    selector = `{project!="sentinellms"}`
+    action   = "drop"
+  }
+  stage.label_drop {
+    values = ["filename"]
+  }
+  stage.output {
+    source = "output"
+  }
+
+  // Django and Celery write JSON lines: promote the level and logger.
+  stage.match {
+    selector = `{service=~"web|worker|beat|migrate"}`
+    stage.json {
+      expressions = { level = "level", logger = "logger" }
+    }
+    stage.labels {
+      values = { level = "", logger = "" }
+    }
+  }
+
+  // Nginx: ModSecurity audit records (JSON starting with "transaction") vs access-log lines.
+  stage.match {
+    selector = `{service="nginx"} |= "\"transaction\""`
+    stage.static_labels {
+      values = { kind = "modsec" }
+    }
+  }
+  stage.match {
+    selector = `{service="nginx"} |= "\"request_id\""`
+    stage.static_labels {
+      values = { kind = "access" }
+    }
+  }
+
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

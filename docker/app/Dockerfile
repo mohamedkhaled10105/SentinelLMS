@@ -25,8 +25,8 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --gid 10001 app \
  && useradd --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
- && mkdir -p /srv/filestore \
- && chown app:app /srv/filestore && chmod 0750 /srv/filestore
+ && mkdir -p /srv/filestore /exports \
+ && chown app:app /srv/filestore /exports && chmod 0750 /srv/filestore /exports
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \

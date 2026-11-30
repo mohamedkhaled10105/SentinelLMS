@@ -654,6 +654,100 @@ def phase9(s: Shooter):
     s.shot(st1, "11-my-exams-no-resit", full_page=False)
 
 
+def drill(s: Shooter):
+    """Phase 11 alert drill: real attack-like traffic against the dev stack (no screenshots)."""
+    import random
+    import string
+
+    # T1110: 12 failed logins from one IP, spaced to pass Nginx's 10/min login limit
+    anon = s.browser.new_context(ignore_https_errors=True).new_page()
+    for i in range(12):
+        anon.goto(f"{BASE}/accounts/login/")
+        anon.fill("#id_username", "GUESS-" + "".join(random.choices(string.ascii_uppercase, k=6)))  # noqa: S311  # drill data, not security
+        anon.fill("#id_password", "Winter2026!")
+        anon.click("button[type=submit]")
+        anon.wait_for_load_state("networkidle")
+        print("failed login", i + 1)
+        time.sleep(6.5)
+    # T1190: SQL injection and XSS probes (blocked by ModSecurity)
+    for q in ("1' OR '1'='1", "' UNION SELECT password_hash FROM users--", "<script>alert(1)</script>"):
+        anon.goto(f"{BASE}/courses/?q={q}")
+    print("waf probes sent")
+    # T1083: a student probing pages and records they may not open
+    st = s.session("DEMO-STU2")
+    for i in range(22):
+        st.goto(f"{BASE}/reports/institution/" if i % 2 else f"{BASE}/privacy/breaches/")
+    print("denial burst sent")
+    # T1078: a privileged account signs in from a new browser (fresh context = new device)
+    s.session("DEMO-SECOFF")
+    print("privileged new-device sign-in done")
+
+
+def brute(s: Shooter):
+    """T1110 drill: 13 failed logins from one IP, one every 12.5 s (inside Nginx's 10/min login limit)."""
+    import random
+    import string
+
+    anon = s.browser.new_context(ignore_https_errors=True).new_page()
+    for i in range(13):
+        anon.goto(f"{BASE}/accounts/login/")
+        anon.fill("#id_username", "GUESS-" + "".join(random.choices(string.ascii_uppercase, k=6)))  # noqa: S311
+        anon.fill("#id_password", "Winter2026!")
+        anon.click("button[type=submit]")
+        anon.wait_for_load_state("networkidle")
+        print("failed login", i + 1, anon.url)
+        time.sleep(12.5)
+
+
+def probes(s: Shooter):
+    """T1083 + T1078 drill only (no failed logins)."""
+    st = s.session("DEMO-STU2")
+    for i in range(22):
+        st.goto(f"{BASE}/reports/institution/" if i % 2 else f"{BASE}/privacy/breaches/")
+    print("denial burst sent")
+    s.session("DEMO-SECOFF")
+    print("privileged new-device sign-in done")
+
+
+def phase11(s: Shooter):
+    pw = Path("/grafana_pw").read_text().strip()
+    ctx = s.browser.new_context(viewport={"width": 1440, "height": 900})
+    g = ctx.new_page()
+    g.goto("http://grafana:3000/login")
+    g.fill("input[name=user]", "sentinel-admin")
+    g.fill("input[name=password]", pw)
+    g.click("button[type=submit]")
+    g.wait_for_load_state("networkidle")
+    g.goto("http://grafana:3000/alerting/list?view=list&search=state:firing")
+    g.wait_for_load_state("networkidle")
+    time.sleep(2)
+    g.get_by_role("button", name="Expand all").click()
+    time.sleep(3)
+    s.shot(g, "01-alerts-firing")
+    g.goto("http://grafana:3000/alerting/list?view=list")
+    g.wait_for_load_state("networkidle")
+    time.sleep(3)
+    s.shot(g, "02-all-alert-rules")
+    g.goto("http://grafana:3000/d/sentinel-security?orgId=1&from=now-1h&to=now")
+    g.wait_for_load_state("networkidle")
+    time.sleep(6)
+    s.shot(g, "03-security-dashboard")
+    m = ctx.new_page()
+    m.goto("http://mailpit:8025/")
+    m.wait_for_load_state("networkidle")
+    time.sleep(2)
+    s.shot(m, "04-alert-emails", full_page=False)
+    m.goto("http://mailpit:8025/search?q=subject%3AFIRING")
+    m.wait_for_load_state("networkidle")
+    time.sleep(2)
+    first = m.locator("a.message, .message-list a, [data-testid='message']").first
+    if first.count():
+        first.click()
+        m.wait_for_load_state("networkidle")
+        time.sleep(2)
+        s.shot(m, "05-alert-email-detail", full_page=False)
+
+
 PHASES = {
     "phase3": phase3,
     "phase4": phase4,
@@ -662,6 +756,10 @@ PHASES = {
     "phase7": phase7,
     "phase8": phase8,
     "phase9": phase9,
+    "drill": drill,
+    "brute": brute,
+    "probes": probes,
+    "phase11": phase11,
 }
 
 if __name__ == "__main__":

@@ -132,3 +132,15 @@ Taken automatically by `scripts/screenshots/shoot.py phase9`. The 2025 Networks 
 | `09-exam-timetable.png` | Examinations Officer: exam and resit sessions with candidate counts; clashes are refused. |
 | `10-my-exams-with-resit.png` | A student with a failed final mark (36%) sees the exam and the resit. |
 | `11-my-exams-no-resit.png` | A student who passed (72%) sees only the exam. |
+
+## phase11/ (central logging and alerts, 30 Nov 2026)
+
+Taken automatically by `scripts/screenshots/shoot.py phase11` after a live drill. `shoot.py drill` and `shoot.py brute` sent failed logins, attack probes and a permission-denial burst, and signed a privileged account in from a new browser. On the server side, a privileged role was granted, and an audit row was altered as superuser, detected, then restored. Nginx was stopped for 11 minutes to produce the log-gap alert.
+
+| File | Caption |
+|---|---|
+| `01-alerts-firing.png` | Grafana alert list during the drill: the firing alerts, each labelled with its MITRE ATT&CK technique. |
+| `02-all-alert-rules.png` | All ten provisioned alert rules (proposal 5.7), defined as code in `scripts/gen_grafana.py`. |
+| `03-security-dashboard.png` | Security overview: security events by type, failed logins by IP, WAF blocks, HTTP status codes, audit actions, log volume per service, and the latest security events. |
+| `04-alert-emails.png` | The alert e-mails delivered to the Security Officer (Mailpit in development; Brevo in production). |
+| `05-alert-email-detail.png` | One alert e-mail: summary, description, ATT&CK technique and the runbook link. |

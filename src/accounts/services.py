@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import time
 from datetime import timedelta
 
@@ -39,7 +40,36 @@ def alert(user: User, kind: str, request=None, **context) -> None:
     transaction.on_commit(lambda: send_security_alert.delay(user.email, user.name, kind, ctx), robust=True)
 
 
+_security_log = logging.getLogger("sentinel.security")
+_LEVELS = {"info": logging.INFO, "warning": logging.WARNING, "critical": logging.CRITICAL}
+
+
+def _privileged(user) -> bool:
+    from rbac import catalogue
+    from rbac.models import UserRole
+
+    codes = [r.code for r in catalogue.ROLES if r.privileged]
+    return UserRole.objects.filter(user=user, role__code__in=codes, revoked_at__isnull=True).exists()
+
+
 def security_event(event_type, request=None, user=None, username="", severity="warning", **details):
+    # Phase 11: every security event is also one structured log line for Loki/Grafana alerts.
+    # The attempted username is never logged (people type passwords into that box); users are
+    # identified by their random UUID, not by name.
+    _security_log.log(
+        _LEVELS.get(severity, logging.WARNING),
+        "security_event",
+        extra={
+            "event_type": str(event_type),
+            "severity": severity,
+            "ip": client_ip(request) if request is not None else None,
+            "user_id": str(user.pk) if user is not None else None,
+            "privileged": bool(
+                user is not None and event_type == SecurityEvent.Type.NEW_DEVICE and _privileged(user)
+            ),
+            **{f"d_{k}": v for k, v in details.items() if isinstance(v, (str, int, float, bool))},
+        },
+    )
     return SecurityEvent.objects.create(
         event_type=event_type,
         severity=severity,

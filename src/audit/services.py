@@ -61,6 +61,18 @@ def record(
         details=_clean_details(details) if details else None,
     )
     entry.save()
+    # Phase 11: mirror the action (not its details, which can hold personal data) to the log
+    # stream, so Loki has the same timeline as the hash-chained table and alerts can use it.
+    logger.info(
+        "audit",
+        extra={
+            "action": action,
+            "outcome": outcome,
+            "actor_id": str(entry.actor_id) if entry.actor_id else None,
+            "object_type": entry.object_type,
+            "ip": ip,
+        },
+    )
     return entry
 
 

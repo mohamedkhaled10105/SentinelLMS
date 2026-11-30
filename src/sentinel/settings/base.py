@@ -314,6 +314,10 @@ SENTINEL_MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # 25 MB (proposal 5.2)
 # Uploaded files: outside the web root and the code, on the LUKS-encrypted data disk in the VM.
 # New uploads wait in quarantine/ until ClamAV says they are clean, then move to clean/.
 SENTINEL_FILESTORE = env("SENTINEL_FILESTORE", "/srv/filestore")
+
+# Phase 11: central logs (Loki on the mon network) and the nightly hashed export directory.
+LOKI_URL = env("LOKI_URL", "http://loki:3100")
+SENTINEL_LOG_EXPORT_DIR = env("SENTINEL_LOG_EXPORT_DIR", "/exports")
 SENTINEL_CLAMD_HOST = env("CLAMD_HOST", "clamav")
 SENTINEL_CLAMD_PORT = int(env("CLAMD_PORT", "3310"))
 SENTINEL_CLAMD_TIMEOUT = 120  # seconds for one scan

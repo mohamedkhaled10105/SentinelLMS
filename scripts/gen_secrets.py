@@ -27,6 +27,7 @@ PASSWORDS = [
     "db_app_password",        # lms_app: DML only, insert-only on audit_log
     "db_readonly_password",   # lms_readonly: reports
     "redis_password",         # Redis ACL user "lms"
+    "grafana_admin_password", # Grafana admin (Phase 11; reached only through the SSH tunnel)
 ]
 
 

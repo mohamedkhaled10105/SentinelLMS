@@ -1,0 +1,3 @@
+# Phase 11: no plugins are provisioned (empty on purpose).
+apiVersion: 1
+apps: []
