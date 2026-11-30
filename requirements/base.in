@@ -7,7 +7,7 @@ gunicorn
 celery[redis]
 redis
 django-csp>=4.0           # Content Security Policy
-django-axes>=8.0          # lockout after 5 failures
+django-axes>=9.1.0          # lockout after 5 failures
 django-otp                # TOTP MFA (custom device with encrypted secret)
 argon2-cffi               # Argon2id password hashing
 cryptography              # Fernet field encryption
