@@ -1,0 +1,50 @@
+# Nikto (Phase 13), 2026-11-30T15:10:30Z, against Nginx + ModSecurity in front of the production image
+- Nikto v2.5.0
+---------------------------------------------------------------------------
++ Target IP:          127.0.0.1
++ Target Hostname:    localhost
++ Target Port:        8443
+---------------------------------------------------------------------------
++ SSL Info:           Subject:  /CN=localhost
+                      Altnames: localhost, 
+                      Ciphers:  TLS_AES_256_GCM_SHA384
+                      Issuer:   /CN=localhost
++ Start Time:         2026-11-30 15:10:32 (GMT0)
+---------------------------------------------------------------------------
++ Server: No banner retrieved
++ /:X-Frame-Options header is deprecated and was replaced with the Content-Security-Policy HTTP header with the frame-ancestors directive instead. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options
++ /: Uncommon header(s) 'x-request-id' found, with contents: a627c138b9eb6cf0d70e9d70c674ea42.
++ No CGI Directories found (use '-C all' to force check all possible dirs)
++ ERROR: Error limit (20) reached for host, giving up. Last error: error reading HTTP response
+- STATUS: Completed 344 requests (~5% complete, 3.2 minutes left): currently in plugin 'Site Files'
+- STATUS: Running average: Not enough data.
++ Scan terminated: 20 error(s) and 2 item(s) reported on remote host
++ End Time:           2026-11-30 15:10:41 (GMT0) (9 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested
+
+## Second run, slowed down (-Pause 0.3) so the rate limiter does not cut it off
+-***** Pausing 0.3 second(s) per request
+- Nikto v2.5.0
+---------------------------------------------------------------------------
++ Target IP:          127.0.0.1
++ Target Hostname:    localhost
++ Target Port:        8443
+---------------------------------------------------------------------------
++ SSL Info:           Subject:  /CN=localhost
+                      Altnames: localhost, 
+                      Ciphers:  TLS_AES_256_GCM_SHA384
+                      Issuer:   /CN=localhost
++ Start Time:         2026-11-30 15:10:57 (GMT0)
+---------------------------------------------------------------------------
++ Server: No banner retrieved
++ /:X-Frame-Options header is deprecated and was replaced with the Content-Security-Policy HTTP header with the frame-ancestors directive instead. See: https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options
++ /: Uncommon header(s) 'x-request-id' found, with contents: a8db36552d23c28e9ecf72bcabf92918.
++ No CGI Directories found (use '-C all' to force check all possible dirs)
+- STATUS: Completed 344 requests (~5% complete, 38.8 minutes left): currently in plugin 'Site Files'
+- STATUS: Running average: Not enough data.
++ Scan terminated: 20 error(s) and 2 item(s) reported on remote host
++ End Time:           2026-11-30 15:12:57 (GMT0) (120 seconds)
+---------------------------------------------------------------------------
++ 1 host(s) tested
++ ERROR: Error limit (20) reached for host, giving up. Last error: error reading HTTP response

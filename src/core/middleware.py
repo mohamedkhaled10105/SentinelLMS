@@ -41,6 +41,9 @@ class SecurityHeadersMiddleware:
         response = self.get_response(request)
         response.setdefault("Permissions-Policy", settings.PERMISSIONS_POLICY)
         response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+        # Phase 13 (ZAP 90004): cross-origin isolation. Every script, style and image is served
+        # from our own origin, so requiring CORP for embedded resources breaks nothing.
+        response.setdefault("Cross-Origin-Embedder-Policy", "require-corp")
         if getattr(request, "user", None) is not None and request.user.is_authenticated:
             # Authenticated pages may hold personal data: never cache them.
             response.setdefault("Cache-Control", "no-store")

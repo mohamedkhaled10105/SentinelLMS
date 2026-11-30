@@ -748,6 +748,437 @@ def phase11(s: Shooter):
         s.shot(m, "05-alert-email-detail", full_page=False)
 
 
+def wstg(s: Shooter):
+    """Phase 13: scripted checks from the OWASP Web Security Testing Guide (v4.2), run against the
+    production image behind Nginx + ModSecurity. Writes docs/evidence/phase13/wstg-results.md."""
+    ids = json.loads(Path("/ids.json").read_text())
+    results = []
+
+    def check(ref, name, expected, observed, ok):
+        results.append((ref, name, expected, observed, "PASS" if ok else "FAIL"))
+        print(("PASS" if ok else "FAIL"), ref, name, "|", observed)
+
+    def fresh():
+        return s.browser.new_context(ignore_https_errors=True, viewport={"width": 1366, "height": 800})
+
+    def status(ctx, path, method="GET", **kw):
+        r = ctx.request.fetch(
+            f"{BASE}{path}", method=method, max_redirects=0, fail_on_status_code=False, **kw
+        )
+        return r.status, r.headers
+
+    def csrf_headers(ctx):
+        token = next((c["value"] for c in ctx.cookies() if c["name"] == "__Host-csrftoken"), "")
+        return {"X-CSRFToken": token, "Referer": f"{BASE}/"}
+
+    # ---------------------------------------------------------------- authentication (WSTG-ATHN)
+    a = fresh().new_page()
+    a.goto(f"{BASE}/accounts/login/")
+    a.fill("#id_username", "DEMO-STU3")
+    a.fill("#id_password", ACCOUNTS["DEMO-STU3"]["password"])
+    time.sleep(AUTH_PAUSE)
+    a.click("button[type=submit]")
+    a.wait_for_load_state("networkidle")
+    after_pw = a.url
+    st, hd = status(a.context, "/courses/")
+    check(
+        "WSTG-ATHN-04",
+        "Password alone does not give access (MFA required for every account)",
+        "MFA step; protected pages refused",
+        f"after password: {after_pw.replace(BASE, '')}; /courses/ -> {st} {hd.get('location', '')}",
+        after_pw.endswith("/accounts/mfa/verify/") and st in (302, 303),
+    )
+
+    def login_error(user, pw):
+        p = fresh().new_page()
+        p.goto(f"{BASE}/accounts/login/")
+        p.fill("#id_username", user)
+        p.fill("#id_password", pw)
+        time.sleep(AUTH_PAUSE)
+        p.click("button[type=submit]")
+        p.wait_for_load_state("networkidle")
+        text = p.locator(".alert, .text-danger").all_inner_texts()
+        p.context.close()
+        return " ".join(t.strip() for t in text)
+
+    e1 = login_error("NOBODY-9999", "Winter2026!")
+    time.sleep(7)
+    e2 = login_error("DEMO-STU2", "Winter2026!")
+    check(
+        "WSTG-IDNT-04",
+        "No account enumeration through the login error",
+        "same message for unknown user and wrong password",
+        f"unknown: '{e1[:60]}' / wrong pw: '{e2[:60]}'",
+        e1 == e2 and e1 != "",
+    )
+
+    def reset_text(email):
+        p = fresh().new_page()
+        p.goto(f"{BASE}/accounts/password-reset/")
+        p.fill("input[type=email]", email)
+        time.sleep(AUTH_PAUSE)
+        p.click("form.sentinel-form button[type=submit]")
+        p.wait_for_load_state("networkidle")
+        body = p.locator("main").inner_text()
+        p.context.close()
+        return body.strip()
+
+    r1 = reset_text("nobody-9999@example.edu")
+    time.sleep(7)
+    r2 = reset_text("demo-stu2@example.edu")
+    check(
+        "WSTG-IDNT-04",
+        "No account enumeration through password reset",
+        "identical response",
+        "identical" if r1 == r2 else f"differs: '{r1[:50]}' vs '{r2[:50]}'",
+        r1 == r2,
+    )
+
+    for i in range(5):
+        login_error("DEMO-NEW", f"wrong-password-{i}")
+        time.sleep(7)
+    locked = login_error("DEMO-NEW", ACCOUNTS["DEMO-NEW"]["password"])
+    check(
+        "WSTG-ATHN-03",
+        "Account locks after 5 failed passwords (django-axes)",
+        "correct password refused while locked",
+        f"6th attempt with the right password: '{locked[:70]}'",
+        locked != "",
+    )
+
+    # ---------------------------------------------------------------- sessions (WSTG-SESS)
+    p = fresh().new_page()
+    p.goto(f"{BASE}/accounts/login/")
+    p.fill("#id_username", "DEMO-STU1")
+    p.fill("#id_password", ACCOUNTS["DEMO-STU1"]["password"])
+    time.sleep(AUTH_PAUSE)
+    p.click("button[type=submit]")
+    p.wait_for_url("**/accounts/mfa/verify/")
+    sid_before = next((c["value"] for c in p.context.cookies() if c["name"] == "__Host-sessionid"), None)
+    p.fill("#id_code", totp("DEMO-STU1"))
+    time.sleep(AUTH_PAUSE)
+    p.click("button[type=submit]")
+    p.wait_for_load_state("networkidle")
+    cookies = {c["name"]: c for c in p.context.cookies()}
+    sid = cookies.get("__Host-sessionid", {})
+    csrf = cookies.get("__Host-csrftoken", {})
+    check(
+        "WSTG-SESS-02",
+        "Session cookie flags",
+        "__Host- prefix, Secure, HttpOnly, SameSite=Lax, Path=/",
+        f"session Secure={sid.get('secure')} HttpOnly={sid.get('httpOnly')} "
+        f"SameSite={sid.get('sameSite')} Path={sid.get('path')}; "
+        f"csrf Secure={csrf.get('secure')} HttpOnly={csrf.get('httpOnly')}",
+        sid.get("secure")
+        and sid.get("httpOnly")
+        and sid.get("sameSite") == "Lax"
+        and sid.get("path") == "/"
+        and csrf.get("secure")
+        and csrf.get("httpOnly"),
+    )
+    check(
+        "WSTG-SESS-03",
+        "Session fixation: the session ID changes when MFA completes",
+        "new session ID after login",
+        "changed" if sid_before and sid.get("value") != sid_before else "unchanged",
+        bool(sid_before) and sid.get("value") != sid_before,
+    )
+    st, _ = status(
+        p.context,
+        "/privacy/requests/new/",
+        method="POST",
+        form={"type": "access"},
+        headers={"Referer": f"{BASE}/"},
+    )
+    check(
+        "WSTG-SESS-05", "CSRF: a state-changing POST without the token is refused", "403", str(st), st == 403
+    )
+
+    # ---------------------------------------------------------------- input validation (WSTG-INPV / CLNT)
+    dialogs = []
+    p.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))
+    off = ids["offering"]
+    p.goto(f"{BASE}/talk/{off}/forum/")
+    p.fill("#id_title", "WSTG stored XSS probe")
+    p.fill("#id_body", '<img src=x onerror="alert(1)">Probe <script>alert(2)</script><b>bold</b>')
+    p.click("form.sentinel-form button[type=submit]")
+    p.wait_for_load_state("networkidle")
+    html = p.content()
+    check(
+        "WSTG-INPV-02",
+        "Stored XSS in a forum post (WAF lets the body through; nh3 must clean it)",
+        "no script runs; event handlers and <script> removed; <b> kept",
+        f"dialogs={len(dialogs)}, onerror in page={'onerror' in html}, "
+        f"<script>alert(2) in page={'<script>alert(2)' in html}",
+        not dialogs and "onerror" not in html and "<script>alert(2)" not in html,
+    )
+    p.goto(f"{BASE}/accounts/login/?next=%22%3E%3Cscript%3Ealert(3)%3C/script%3E")
+    st_r = p.evaluate("document.readyState")
+    check(
+        "WSTG-INPV-01",
+        "Reflected XSS through a query parameter",
+        "no script runs (blocked or escaped)",
+        f"dialogs={len(dialogs)}; page state={st_r}",
+        not dialogs,
+    )
+    st, _ = status(p.context, "/courses/materials/..%2f..%2f..%2fetc%2fpasswd/download/")
+    check("WSTG-ATHZ-01", "Path traversal in a file URL", "400/403/404", str(st), st in (400, 403, 404))
+
+    # ---------------------------------------------------------------- authorisation: IDOR walk (WSTG-ATHZ)
+    classmate = s.session("DEMO-STU3")  # same course as DEMO-STU1
+    outsider = s.session("DEMO-STU2")  # another course
+    stu1 = ids["stu1"]
+    targets = [
+        (f"/assess/submissions/{ids['submission']}/download/", "another student's submitted file"),
+        (f"/reports/transcripts/{stu1}/", "another student's transcript"),
+        (f"/talk/messages/{ids['message']}/", "another person's private message"),
+        (f"/attendance/advising/{stu1}/", "another student's advising record"),
+        (f"/assess/assignment/{ids['assignment']}/grades/", "the course gradebook"),
+    ]
+    for who, page_ in (("classmate (same course)", classmate), ("student of another course", outsider)):
+        for path, what in targets:
+            st, _ = status(page_.context, path)
+            check(
+                "WSTG-ATHZ-04", f"IDOR (horizontal): {who} opens {what}", "403/404", str(st), st in (403, 404)
+            )
+    for path, what in [
+        ("/access/roles/", "role administration"),
+        ("/access/security/", "security console"),
+        ("/reports/institution/", "executive dashboard"),
+        ("/privacy/breaches/", "breach register"),
+        ("/privacy/dpo/requests/", "DPO request queue"),
+        ("/reports/exams/", "exam timetable admin"),
+        ("/access/access-review/", "access review"),
+    ]:
+        st, _ = status(classmate.context, path)
+        check(
+            "WSTG-ATHZ-02",
+            f"Privilege escalation (vertical): a student opens the {what}",
+            "403",
+            str(st),
+            st == 403,
+        )
+    st, _ = status(
+        classmate.context,
+        f"/assess/grades/{ids['grade']}/change/request/",
+        method="POST",
+        form={"new_score": "100", "reason": "x"},
+        headers=csrf_headers(classmate.context),
+    )
+    check(
+        "WSTG-ATHZ-02",
+        "Privilege escalation: a student requests a grade change (Lecturer-only)",
+        "403",
+        str(st),
+        st == 403,
+    )
+
+    ta = s.session("DEMO-TA")
+    st, _ = status(
+        ta.context,
+        f"/assess/assignment/{ids['assignment']}/grades/",
+        method="POST",
+        form={"action": "release"},
+        headers=csrf_headers(ta.context),
+    )
+    ta.goto(f"{BASE}/assess/assignment/{ids['assignment']}/grades/")
+    has_release = ta.locator("text=Release draft grades").count()
+    check(
+        "WSTG-ATHZ-02",
+        "Separation of duties: a TA tries to release grades",
+        "no release button; POST refused",
+        f"button shown={bool(has_release)}; POST -> {st}",
+        not has_release and st in (302, 403),
+    )
+
+    p1 = s.session("DEMO-STU1")
+    p1.goto(f"{BASE}/courses/{off}/")
+    p1.click("text=STRIDE quiz")
+    p1.wait_for_load_state("networkidle")
+    p1.get_by_role("button", name="Start or continue").click()
+    p1.wait_for_load_state("networkidle")
+    attempt_path = p1.url.replace(BASE, "")
+    st, _ = status(classmate.context, attempt_path)
+    check(
+        "WSTG-BUSL-01",
+        "A classmate opens another student's quiz attempt",
+        "403/404",
+        f"{attempt_path} -> {st}",
+        st in (403, 404),
+    )
+
+    anon = fresh()
+    for path in ("/courses/", f"/assess/submissions/{ids['submission']}/download/", "/privacy/"):
+        st, hd = status(anon, path)
+        check(
+            "WSTG-ATHZ-01",
+            f"Forced browsing without signing in: {path}",
+            "redirect to login",
+            f"{st} {hd.get('location', '')[:40]}",
+            st in (302, 303) and "/accounts/login" in hd.get("location", ""),
+        )
+
+    # ---------------------------------------------------------------- configuration (WSTG-CONF / CLNT)
+    r = anon.request.get(f"{BASE}/accounts/login/", fail_on_status_code=False)
+    h = r.headers
+    csp = h.get("content-security-policy", "")
+    check(
+        "WSTG-CONF-12",
+        "Content Security Policy without unsafe-inline/unsafe-eval",
+        "CSP present, script-src self only",
+        csp[:90],
+        bool(csp) and "unsafe-inline" not in csp and "unsafe-eval" not in csp,
+    )
+    check(
+        "WSTG-CLNT-09",
+        "Clickjacking protection",
+        "frame-ancestors 'none' and/or X-Frame-Options DENY",
+        f"XFO={h.get('x-frame-options')}; frame-ancestors={'frame-ancestors' in csp}",
+        h.get("x-frame-options", "").upper() == "DENY" or "frame-ancestors 'none'" in csp,
+    )
+    check(
+        "WSTG-CONF-07",
+        "HSTS (production settings)",
+        "max-age >= 1 year",
+        h.get("strict-transport-security", "missing"),
+        "max-age=31536000" in h.get("strict-transport-security", ""),
+    )
+    check(
+        "WSTG-CONF-12",
+        "Other headers",
+        "nosniff, Referrer-Policy, Permissions-Policy, COOP",
+        f"nosniff={h.get('x-content-type-options')}, referrer={h.get('referrer-policy')}, "
+        f"permissions={bool(h.get('permissions-policy'))}, coop={h.get('cross-origin-opener-policy')}",
+        h.get("x-content-type-options") == "nosniff"
+        and bool(h.get("referrer-policy"))
+        and bool(h.get("permissions-policy")),
+    )
+    check(
+        "WSTG-INFO-02",
+        "Server banner without version",
+        "no version number",
+        h.get("server", "(none)"),
+        not any(ch.isdigit() for ch in h.get("server", "")),
+    )
+    for m in ("PUT", "DELETE", "TRACE", "PATCH"):
+        st, _ = status(anon, "/accounts/login/", method=m)
+        check("WSTG-CONF-06", f"HTTP method {m} refused", "403/405", str(st), st in (403, 405))
+    r404 = anon.request.get(f"{BASE}/no-such-page-wstg/", fail_on_status_code=False)
+    body = r404.text()
+    check(
+        "WSTG-ERRH-01",
+        "Error page reveals nothing (DEBUG off)",
+        "404 without stack trace or settings",
+        f"{r404.status}; traceback={'Traceback' in body}; debug={'DEBUG' in body}",
+        r404.status == 404 and "Traceback" not in body and "DEBUG" not in body,
+    )
+    st, _ = status(anon, "/sentinel-admin/")
+    check(
+        "WSTG-CONF-05",
+        "Admin interface not reachable from the public edge",
+        "403/404",
+        str(st),
+        st in (403, 404),
+    )
+    st, hd = status(anon, "/accounts/login/?next=https://evil.example/")
+    p1.goto(f"{BASE}/accounts/login/?next=https://evil.example/")
+    check(
+        "WSTG-CLNT-04",
+        "Open redirect through ?next=",
+        "never leaves the site",
+        p1.url.replace(BASE, "")[:60],
+        "evil.example" not in p1.url.split("?")[0],
+    )
+
+    passed = sum(1 for r in results if r[4] == "PASS")
+    lines = [
+        "# OWASP WSTG checks (Phase 13)",
+        "",
+        "Run against the production image behind Nginx + ModSecurity on "
+        f"{time.strftime('%d %b %Y %H:%M UTC', time.gmtime())}. "
+        f"**{passed} of {len(results)} passed.** Generated by `scripts/screenshots/shoot.py wstg`.",
+        "",
+        "| # | WSTG | Check | Expected | Observed | Result |",
+        "|---|---|---|---|---|---|",
+    ]
+    for n, (ref, name, exp, obs, res) in enumerate(results, 1):
+        obs = str(obs).replace("|", "/")
+        lines.append(f"| {n} | {ref} | {name} | {exp} | {obs} | **{res}** |")
+    out = OUT / "phase13"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "wstg-results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"{passed}/{len(results)} passed -> phase13/wstg-results.md")
+
+
+def zapauth(s: Shooter):
+    """Sign in (password + TOTP) and hand the session cookies to OWASP ZAP (written to /scratch,
+    never to the evidence folder)."""
+    out = {}
+    for uid in ("DEMO-STU1", "DEMO-LECT", "DEMO-EXEC"):
+        page = s.session(uid)
+        jar = {c["name"]: c["value"] for c in page.context.cookies()}
+        out[uid] = "; ".join(f"{k}={v}" for k, v in jar.items() if k.startswith("__Host-"))
+    Path("/scratch/zap-cookies.json").write_text(json.dumps(out))
+    print("cookies for", list(out))
+
+
+def axe(s: Shooter):
+    """Phase 13: WCAG 2.2 AA check with axe-core (proposal Section 7). Needs the
+    axe-playwright-python package in the container. Writes docs/evidence/phase13/axe-results.md."""
+    from axe_playwright_python.sync_playwright import Axe
+
+    checker = Axe()
+    off = OFFERINGS["KH6000CMD"]
+    pages = {
+        None: ["/accounts/login/", "/accounts/password-reset/", "/security/report/"],
+        "DEMO-STU1": [
+            "/",
+            "/courses/",
+            f"/courses/{off}/",
+            f"/talk/{off}/forum/",
+            "/talk/messages/new/",
+            "/assess/my-grades/",
+            "/attendance/mine/",
+            "/privacy/",
+            "/reports/exams/mine/",
+            "/accounts/security/",
+        ],
+        "DEMO-LECT": [f"/attendance/{off}/", f"/talk/{off}/announcements/"],
+        "DEMO-DPO": ["/privacy/dpo/requests/", "/privacy/breaches/"],
+        "DEMO-EXEC": ["/reports/institution/"],
+    }
+    tags = {"wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"}
+    rows, total = [], 0
+    for uid, paths in pages.items():
+        page = s.session(uid) if uid else s.browser.new_context(ignore_https_errors=True).new_page()
+        for path in paths:
+            page.goto(f"{BASE}{path}")
+            page.wait_for_load_state("networkidle")
+            result = checker.run(page)
+            found = [v for v in result.response["violations"] if tags & set(v["tags"])]
+            total += sum(len(v["nodes"]) for v in found)
+            rows.append((uid or "anonymous", path, found))
+            print(uid or "anonymous", path, len(found), [v["id"] for v in found])
+    lines = [
+        "# Accessibility check with axe-core (WCAG 2.0/2.1/2.2 A and AA rules)",
+        "",
+        f"{len(rows)} pages, {total} violating elements. Generated by `scripts/screenshots/shoot.py axe`.",
+        "",
+        "| Role | Page | Violations (rule: elements) |",
+        "|---|---|---|",
+    ]
+    for who, path, found in rows:
+        desc = "; ".join(f"{v['id']} ({v['impact']}): {len(v['nodes'])}" for v in found) or "none"
+        lines.append(f"| {who} | `{path}` | {desc} |")
+    details = sorted({(v["id"], v["help"]) for _, _, found in rows for v in found})
+    if details:
+        lines += ["", "## Rules", ""] + [f"- **{i}**: {h}" for i, h in details]
+    out = OUT / "phase13"
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "axe-results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("total violating elements:", total)
+
+
 PHASES = {
     "phase3": phase3,
     "phase4": phase4,
@@ -760,6 +1191,9 @@ PHASES = {
     "brute": brute,
     "probes": probes,
     "phase11": phase11,
+    "wstg": wstg,
+    "zapauth": zapauth,
+    "axe": axe,
 }
 
 if __name__ == "__main__":

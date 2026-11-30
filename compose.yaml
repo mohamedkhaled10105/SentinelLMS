@@ -227,7 +227,10 @@ services:
   # ------------------------------------------------------------------ data
   postgres:
     <<: *hardening
-    image: postgres:${POSTGRES_IMAGE_TAG:-16-alpine}
+    build:
+      context: ./docker/postgres
+      args: { POSTGRES_IMAGE_TAG: "${POSTGRES_IMAGE_TAG:-16-alpine}" }
+    image: sentinellms-postgres:${APP_TAG:-latest}
     user: postgres
     networks:
       data: { ipv4_address: 172.30.2.10 }
@@ -279,7 +282,10 @@ services:
 
   redis:
     <<: *hardening
-    image: redis:${REDIS_IMAGE_TAG:-7-alpine}
+    build:
+      context: ./docker/redis
+      args: { REDIS_IMAGE_TAG: "${REDIS_IMAGE_TAG:-7-alpine}" }
+    image: sentinellms-redis:${APP_TAG:-latest}
     user: redis
     entrypoint: ["sh", "/usr/local/etc/redis/entrypoint.sh"]
     networks:
@@ -305,7 +311,7 @@ services:
   # SSH tunnel (ssh -L 3000:127.0.0.1:3000 ...).
   loki:
     <<: *hardening
-    image: grafana/loki:${LOKI_IMAGE_TAG:-3.5.0}
+    image: grafana/loki:${LOKI_IMAGE_TAG:-3.7.11}
     command: ["-config.file=/etc/loki/loki.yaml"]
     networks: [mon]
     volumes:
@@ -316,7 +322,7 @@ services:
 
   alloy:
     <<: *hardening
-    image: grafana/alloy:${ALLOY_IMAGE_TAG:-v1.9.0}
+    image: grafana/alloy:${ALLOY_IMAGE_TAG:-v1.22.0}
     # Reads Docker's json-file logs from the host (read-only). Runs as root only so it can read
     # those root-owned files; all capabilities are dropped and the root filesystem is read-only.
     # The Docker socket is NOT mounted (proposal 5.4).
@@ -335,7 +341,7 @@ services:
 
   grafana:
     <<: *hardening
-    image: grafana/grafana:${GRAFANA_IMAGE_TAG:-12.0.0}
+    image: grafana/grafana:${GRAFANA_IMAGE_TAG:-12.4.16}
     networks: [mon, app]
     depends_on: [loki]
     ports: ["127.0.0.1:3000:3000"]   # loopback only: reached through the SSH tunnel

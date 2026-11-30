@@ -1,0 +1,63 @@
+# Nmap scans (Phase 13), 2026-11-30T14:39:03Z
+
+## 1. Laptop Wi-Fi address 192.168.100.14 (what other devices on the network can reach), top 1000 TCP ports + SentinelLMS ports
+Nmap scan report for 192.168.100.14
+Host is up, received user-set (0.0077s latency).
+
+PORT     STATE    SERVICE      REASON
+2222/tcp filtered EtherNetIP-1 no-response
+3000/tcp filtered ppp          no-response
+5432/tcp open     postgresql   syn-ack
+6379/tcp filtered redis        no-response
+8025/tcp filtered ca-audit-da  no-response
+8443/tcp filtered https-alt    no-response
+
+
+## 2. From a container attached ONLY to the edge network (where Cloudflare's tunnel lands)
+### 2a. Nginx 172.30.0.20 on the edge network
+PORT     STATE  SERVICE    REASON
+22/tcp   closed ssh        conn-refused
+80/tcp   closed http       conn-refused
+443/tcp  closed https      conn-refused
+5432/tcp closed postgresql conn-refused
+6379/tcp closed redis      conn-refused
+8000/tcp closed http-alt   conn-refused
+8443/tcp open   https-alt  syn-ack
+### 2b. App tier (web 172.30.1.x) and data tier (PostgreSQL 172.30.2.10, Redis 172.30.2.20) from the edge
+Nmap scan report for 172.30.2.10
+PORT     STATE    SERVICE    REASON
+5432/tcp filtered postgresql no-response
+6379/tcp filtered redis      no-response
+8000/tcp filtered http-alt   no-response
+Nmap scan report for 172.30.2.20
+PORT     STATE    SERVICE    REASON
+5432/tcp filtered postgresql no-response
+6379/tcp filtered redis      no-response
+8000/tcp filtered http-alt   no-response
+
+## 3. From a container attached ONLY to the app network: can it reach the database network?
+Nmap scan report for 172.30.2.10
+PORT     STATE    SERVICE    REASON
+5432/tcp filtered postgresql no-response
+6379/tcp filtered redis      no-response
+Nmap scan report for 172.30.2.20
+PORT     STATE    SERVICE    REASON
+5432/tcp filtered postgresql no-response
+6379/tcp filtered redis      no-response
+
+## 4. From the data network: PostgreSQL and Redis accept only TLS (plain port closed for Redis)
+Nmap scan report for sentinellms-postgres-1.sentinellms_data (172.30.2.10)
+PORT     STATE  SERVICE    REASON       VERSION
+5432/tcp open   postgresql syn-ack      PostgreSQL DB 9.6.0 or later
+6379/tcp closed redis      conn-refused
+Nmap scan report for sentinellms-redis-1.sentinellms_data (172.30.2.20)
+PORT     STATE  SERVICE    REASON       VERSION
+5432/tcp closed postgresql conn-refused
+6379/tcp open   ssl/redis  syn-ack      Redis key-value store
+
+## 1b. Laptop Wi-Fi address: top 1000 TCP ports, open ones only
+Not shown: 996 filtered tcp ports (no-response)
+135/tcp  open  msrpc
+139/tcp  open  netbios-ssn
+445/tcp  open  microsoft-ds
+5432/tcp open  postgresql

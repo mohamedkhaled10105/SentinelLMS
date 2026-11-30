@@ -37,6 +37,11 @@ COPY --chown=nginx:nginx sentinel_proxy.conf /etc/nginx/sentinel_proxy.conf
 COPY --chown=nginx:nginx modsecurity/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf /opt/owasp-crs/rules/
 COPY --chown=nginx:nginx modsecurity/RESPONSE-999-EXCLUSION-RULES-AFTER-CRS.conf /opt/owasp-crs/rules/
 
+# Phase 13 (Trivy): take the latest Alpine security fixes for the base image's packages.
+USER root
+RUN apk upgrade --no-cache
+USER nginx
+
 # Render everything now (the upstream entrypoint runs its scripts for any `nginx ...` command),
 # then make sure the result parses (certificates are only mounted at run time, so -t is skipped).
 RUN /docker-entrypoint.sh nginx -v && test -s /etc/nginx/conf.d/default.conf

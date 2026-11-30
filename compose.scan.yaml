@@ -1,0 +1,26 @@
+# Phase 13 security testing on the laptop: the PRODUCTION image and settings (DEBUG off, manifest
+# static files, HSTS, verify-full TLS to PostgreSQL/Redis) behind the same Nginx + ModSecurity,
+# so ZAP, Nikto and sqlmap test exactly what the VM runs. Use on top of the development files:
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml -f compose.scan.yaml up -d web
+#
+# E-mail still goes to Mailpit, and the hostname is localhost.
+services:
+  web:
+    build: { context: ., dockerfile: docker/app/Dockerfile, target: prod }
+    image: sentinellms-app:latest
+    environment:
+      DJANGO_SETTINGS_MODULE: sentinel.settings.prod
+      DJANGO_ALLOWED_HOSTS: localhost
+      DJANGO_CSRF_TRUSTED_ORIGINS: https://localhost:8443
+      SENTINEL_PUBLIC_URL: https://localhost:8443
+      EMAIL_HOST: mailpit
+      EMAIL_PORT: "1025"
+      EMAIL_USE_TLS: "false"
+    volumes: !reset
+      - filestore:/srv/filestore
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8000/healthz', headers={'Host': 'localhost'}), timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12

@@ -327,6 +327,18 @@ FILE_STORE_ROOT = Path(env("SENTINEL_FILE_STORE", "/srv/filestore"))  # outside 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+# Phase 13 (ZAP 10098): WhiteNoise sends 'Access-Control-Allow-Origin: *' on static files by default.
+# Nothing outside SentinelLMS needs our static files, so no cross-origin access is granted.
+WHITENOISE_ALLOW_ALL_ORIGINS = False
+
+
+def _static_file_headers(headers, path, url):
+    """Phase 13 (ZAP 90004): WhiteNoise answers before our middleware, so static files get the
+    Cross-Origin-Resource-Policy header here."""
+    headers["Cross-Origin-Resource-Policy"] = "same-origin"
+
+
+WHITENOISE_ADD_HEADERS_FUNCTION = _static_file_headers
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},

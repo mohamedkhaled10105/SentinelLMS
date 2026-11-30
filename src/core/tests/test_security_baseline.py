@@ -3,6 +3,7 @@
 These run against the real middleware stack with production-equivalent flags, so a
 regression in any client-side protection (proposal 5.1) fails CI.
 """
+
 import base64
 import hashlib
 import re
@@ -50,6 +51,7 @@ def test_hsts_one_year_with_preload(home):
         ("Referrer-Policy", "strict-origin-when-cross-origin"),
         ("Cross-Origin-Opener-Policy", "same-origin"),
         ("Cross-Origin-Resource-Policy", "same-origin"),
+        ("Cross-Origin-Embedder-Policy", "require-corp"),  # Phase 13, ZAP 90004
     ],
 )
 def test_security_headers(home, header, expected):
@@ -176,3 +178,15 @@ def test_client_ip_trusts_x_real_ip_only_from_nginx(rf):
     assert client_ip(spoofed) == "198.51.100.9"
     assert client_ip(garbage) == "172.30.1.10"
     net._trusted_networks.cache_clear()
+
+
+def test_static_files_do_not_allow_any_origin(settings):
+    """Phase 13 (ZAP 10098): WhiteNoise's default 'Access-Control-Allow-Origin: *' is switched off."""
+    assert settings.WHITENOISE_ALLOW_ALL_ORIGINS is False
+
+
+def test_static_files_get_a_cross_origin_resource_policy(settings):
+    """Phase 13 (ZAP 90004): static files are served by WhiteNoise before the middleware."""
+    headers = {}
+    settings.WHITENOISE_ADD_HEADERS_FUNCTION(headers, "/app/staticfiles/css/app.css", "/static/css/app.css")
+    assert headers["Cross-Origin-Resource-Policy"] == "same-origin"

@@ -1,0 +1,177 @@
+# Trivy image scan (Phase 13), HIGH and CRITICAL with a fix available, 2026-11-30T14:48:00Z
+
+## sentinellms-app:latest
+│ sentinellms-app:latest (debian 13.8)                                             │   debian   │        0        │
+│ opt/venv/lib/python3.12/site-packages/amqp-5.4.2.dist-info/METADATA              │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/argon2_cffi-25.1.0.dist-info/METADATA      │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/argon2_cffi_bindings-26.2.0.dist-info/MET- │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/asgiref-3.13.0.dist-info/METADATA          │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/billiard-4.3.2.dist-info/METADATA          │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/celery-5.7.0.dist-info/METADATA            │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/cffi-2.1.1.dist-info/METADATA              │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/click-8.5.1.dist-info/METADATA             │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/click_didyoumean-0.3.1.dist-info/METADATA  │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/click_plugins-1.1.1.2.dist-info/METADATA   │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/click_repl-0.4.1.dist-info/METADATA        │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/cryptography-50.0.2.dist-info/METADATA     │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/django-5.2.19.dist-info/METADATA           │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/django_axes-9.0.0.dist-info/METADATA       │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/django_csp-4.0.dist-info/METADATA          │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/django_otp-1.7.5.dist-info/METADATA        │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/gunicorn-27.0.1.dist-info/METADATA         │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/kombu-5.7.0.dist-info/METADATA             │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/nh3-0.3.7.dist-info/METADATA               │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/packaging-26.3.dist-info/METADATA          │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/pip-25.0.1.dist-info/METADATA              │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/prompt_toolkit-3.0.53.dist-info/METADATA   │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/psycopg-3.3.9.dist-info/METADATA           │ python-pkg │        0        │
+│ opt/venv/lib/python3.12/site-packages/psycopg_binary-3.3.9.dist-info/METADATA    │ python-pkg │        0        │
+
+## sentinellms-nginx:dev
+│ sentinellms-nginx:dev (alpine 3.24.3) │ alpine │       16        │
+sentinellms-nginx:dev (alpine 3.24.3)
+Total: 16 (HIGH: 12, CRITICAL: 4)
+│ libxml2 │ CVE-2026-11979  │ HIGH     │ fixed  │ 2.13.9-r2         │ 2.13.9-r5     │ libxml2: libxml2: Arbitrary code execution in xmlcatalog     │
+│         │ CVE-2026-86138  │          │        │                   │ 2.13.9-r4     │ libxml2: libxml2: Arbitrary code execution via heap-based    │
+│         │ CVE-2026-86139  │          │        │                   │               │ libxml2: libxml2: Integer overflow in xmlURIEscapeStr may    │
+│         │ CVE-2026-86140  │          │        │                   │               │ libxml2: libxml2: Arbitrary code execution via stack-based   │
+│         │ CVE-2026-86142  │          │        │                   │               │ libxml2: libxml2: Heap-based buffer overflow in xmlXPtrEval  │
+│         │ CVE-2026-86143  │          │        │                   │               │ libxml2: libxml2: Data integrity issues due to integer       │
+│         │ CVE-2026-86144  │          │        │                   │ 2.13.9-r3     │ libxml2: libxml2: Information disclosure, SSRF, or denial of │
+│ libxslt │ CVE-2026-125350 │          │        │ 1.1.43-r3         │ 1.1.43-r4     │ chromium-browser: Use after free in XML                      │
+│         │ CVE-2026-87636  │          │        │                   │               │ chromium-browser: chromium-browser: Type confusion in XML    │
+│         │ CVE-2026-9947   │          │        │                   │               │ chromium-browser: Use after free in XML                      │
+│ nginx   │ CVE-2026-113425 │ CRITICAL │        │ 1.30.6-r1         │ 1.30.7-r0     │ nginx: NGINX use-after-free in worker process in the mail    │
+│         │ CVE-2026-121810 │          │        │                   │               │ nginx: NGINX use-after-free in worker process when using     │
+│         │ CVE-2026-123007 │          │        │                   │               │ nginx: NGINX flow control window overflow in HTTP/2          │
+│         │ CVE-2026-123633 │          │        │                   │               │ nginx: NGINX use-after-free in worker process when using     │
+│         │ CVE-2026-118899 │ HIGH     │        │                   │               │ nginx: nginx: Denial of Service via crafted TLS connection   │
+│         │ CVE-2026-123634 │          │        │                   │               │ nginx: NGINX use-after-free condition in the resolver        │
+
+## postgres:16-alpine
+│ postgres:16-alpine (alpine 3.24.4) │  alpine  │        7        │
+│ usr/local/bin/gosu                 │ gobinary │       26        │
+postgres:16-alpine (alpine 3.24.4)
+Total: 7 (HIGH: 7, CRITICAL: 0)
+│ libxml2 │ CVE-2026-11979 │ HIGH     │ fixed  │ 2.13.9-r2         │ 2.13.9-r5     │ libxml2: libxml2: Arbitrary code execution in xmlcatalog     │
+│         │ CVE-2026-86138 │          │        │                   │ 2.13.9-r4     │ libxml2: libxml2: Arbitrary code execution via heap-based    │
+│         │ CVE-2026-86139 │          │        │                   │               │ libxml2: libxml2: Integer overflow in xmlURIEscapeStr may    │
+│         │ CVE-2026-86140 │          │        │                   │               │ libxml2: libxml2: Arbitrary code execution via stack-based   │
+│         │ CVE-2026-86142 │          │        │                   │               │ libxml2: libxml2: Heap-based buffer overflow in xmlXPtrEval  │
+│         │ CVE-2026-86143 │          │        │                   │               │ libxml2: libxml2: Data integrity issues due to integer       │
+│         │ CVE-2026-86144 │          │        │                   │ 2.13.9-r3     │ libxml2: libxml2: Information disclosure, SSRF, or denial of │
+usr/local/bin/gosu (gobinary)
+Total: 26 (HIGH: 25, CRITICAL: 1)
+│ stdlib  │ CVE-2025-68121  │ CRITICAL │ fixed  │ v1.24.6           │ 1.24.13, 1.25.7, 1.26.0-rc.3 │ crypto/tls: crypto/tls: Incorrect certificate validation     │
+│         │ CVE-2025-61726  │ HIGH     │        │                   │ 1.24.12, 1.25.6              │ golang: net/url: Memory exhaustion in query parameter        │
+│         │ CVE-2025-61729  │          │        │                   │ 1.24.11, 1.25.5              │ crypto/x509: golang: Denial of Service due to excessive      │
+│         │ CVE-2026-111943 │          │        │                   │ 1.26.10, 1.27.3              │ crypto/x509: golang: crypto/x509: Man-in-the-middle attacks  │
+│         │ CVE-2026-25679  │          │        │                   │ 1.25.8, 1.26.1               │ net/url: Incorrect parsing of IPv6 host literals in net/url  │
+│         │ CVE-2026-27145  │          │        │                   │ 1.25.11, 1.26.4              │ crypto/x509: golang: golang crypto/x509: Denial of Service   │
+│         │ CVE-2026-32280  │          │        │                   │ 1.25.9, 1.26.2               │ crypto/x509: crypto/tls: golang: Go: Denial of Service       │
+│         │ CVE-2026-32281  │          │        │                   │                              │ crypto/x509: golang: Go crypto/x509: Denial of Service via   │
+│         │ CVE-2026-32283  │          │        │                   │                              │ crypto/tls: golang: Go crypto/tls: Denial of Service via     │
+│         │ CVE-2026-33811  │          │        │                   │ 1.25.10, 1.26.3              │ net: golang: Go net package: Denial of Service via long      │
+│         │ CVE-2026-33814  │          │        │                   │                              │ net/http/internal/http2: golang: golang.org/x/net: Go        │
+│         │ CVE-2026-33818  │          │        │                   │ 1.25.13, 1.26.6, 1.27.0-rc.3 │ encoding/asn1: golang: Go encoding/asn1: Denial of Service   │
+
+## redis:7-alpine
+│ redis:7-alpine (alpine 3.22.8) │ alpine │        2        │
+redis:7-alpine (alpine 3.22.8)
+Total: 2 (HIGH: 2, CRITICAL: 0)
+│ libcrypto3 │ CVE-2026-124709 │ HIGH     │ fixed  │ 3.5.9-r0          │ 3.5.9-r2      │ openssl: openssl: Denial of Service via memory leak in QUIC │
+│ libssl3    │                 │          │        │                   │               │                                                             │
+
+## grafana/loki:3.5.0
+│ grafana/loki:3.5.0 (debian 12.10) │  debian  │        0        │
+│ usr/bin/loki                      │ gobinary │       56        │
+usr/bin/loki (gobinary)
+Total: 56 (HIGH: 54, CRITICAL: 2)
+│ github.com/buger/jsonparser      │ CVE-2026-32285      │ HIGH     │ fixed  │ v1.1.1            │ 1.1.2                                                     │ github.com/buger/jsonparser: github.com/buger/jsonparser:    │
+│ github.com/klauspost/compress    │ CVE-2026-63209      │          │        │ v1.18.0           │ 1.18.7                                                    │ github.com/klauspost/compress: klauspost/compress: Denial of │
+│ github.com/prometheus/prometheus │ CVE-2026-42151      │          │        │ v0.302.1          │ 0.311.3                                                   │ github.com/prometheus/prometheus: Prometheus: Information    │
+│                                  │ CVE-2026-42154      │          │        │                   │ 0.311.3, 0.305.2                                          │ github.com/prometheus/prometheus: Prometheus: Denial of      │
+│ go.opentelemetry.io/otel/sdk     │ CVE-2026-24051      │          │        │ v1.34.0           │ 1.40.0                                                    │ opentelemetry-go: OpenTelemetry-Go Affected by Arbitrary     │
+│                                  │ CVE-2026-39883      │          │        │                   │ 1.43.0                                                    │ github.com/open-telemetry/opentelemetry-go:                  │
+│ golang.org/x/crypto              │ CVE-2025-47913      │          │        │ v0.36.0           │ 0.43.0                                                    │ golang.org/x/crypto/ssh/agent:                               │
+│                                  │ CVE-2026-39828      │          │        │                   │ 0.52.0                                                    │ golang.org/x/crypto/ssh: golang.org/x/crypto/ssh:            │
+│                                  │ CVE-2026-39829      │          │        │                   │                                                           │ golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Denial of  │
+│                                  │ CVE-2026-39830      │          │        │                   │                                                           │ golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Denial of  │
+│                                  │ CVE-2026-39831      │          │        │                   │                                                           │ golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Security   │
+│                                  │ CVE-2026-39832      │          │        │                   │                                                           │ golang.org/x/crypto/ssh/agent:                               │
+│                                  │ CVE-2026-39835      │          │        │                   │                                                           │ golang.org/x/crypto/ssh: golang: golang.org/x/crypto/ssh:    │
+│                                  │ CVE-2026-42508      │          │        │                   │                                                           │ golang.org/x/crypto/ssh/knownhosts: golang:                  │
+│                                  │ CVE-2026-46597      │          │        │                   │                                                           │ golang.org/x/crypto/ssh: golang.org/x/crypto/ssh: Denial of  │
+│                                  │ CVE-2026-56854      │          │        │                   │ 0.55.0                                                    │ golang.org/x/crypto/ssh: golang.org/x/crypto/ssh:            │
+│ golang.org/x/net                 │ CVE-2026-25681      │          │        │ v0.38.0           │                                                           │ golang.org/x/net/html: golang.org/x/net/html: Arbitrary code │
+│                                  │ CVE-2026-27136      │          │        │                   │                                                           │ golang.org/x/net/html: golang: golang.org/x/net/html:        │
+│                                  │ CVE-2026-33814      │          │        │                   │ 0.53.0                                                    │ net/http/internal/http2: golang: golang.org/x/net: Go        │
+│                                  │ CVE-2026-39821      │          │        │                   │ 0.57.0                                                    │ golang.org/x/net/idna: golang: net/http:                     │
+│                                  │ CVE-2026-46600      │          │        │                   │ 0.56.0                                                    │ golang.org/x/net/dns/dnsmessage:                             │
+
+## grafana/alloy:v1.9.0
+│ grafana/alloy:v1.9.0 (ubuntu 24.04) │  ubuntu  │        7        │
+│ usr/bin/alloy                       │ gobinary │       69        │
+grafana/alloy:v1.9.0 (ubuntu 24.04)
+Total: 7 (HIGH: 7, CRITICAL: 0)
+│ apt              │ CVE-2026-109518 │ HIGH     │ fixed  │ 2.8.3             │ 2.8.4ubuntu0.1     │ apt: apt: Remote code execution via hard link reuse during   │
+│ gpgv             │ CVE-2025-68973  │          │        │ 2.4.4-2ubuntu17.2 │ 2.4.4-2ubuntu17.4  │ GnuPG: GnuPG: Information disclosure and potential arbitrary │
+│ libapt-pkg6.0t64 │ CVE-2026-109518 │          │        │ 2.8.3             │ 2.8.4ubuntu0.1     │ apt: apt: Remote code execution via hard link reuse during   │
+│ libssl3t64       │ CVE-2026-45447  │          │        │ 3.0.13-0ubuntu3.5 │ 3.0.13-0ubuntu3.11 │ openssl: Heap Use-After-Free in OpenSSL PKCS7_verify()       │
+│                  │ CVE-2026-84782  │          │        │                   │ 3.0.13-0ubuntu3.16 │ openssl: compat-openssl: openssl: Information disclosure via │
+│ openssl          │ CVE-2026-45447  │          │        │                   │ 3.0.13-0ubuntu3.11 │ openssl: Heap Use-After-Free in OpenSSL PKCS7_verify()       │
+│                  │ CVE-2026-84782  │          │        │                   │ 3.0.13-0ubuntu3.16 │ openssl: compat-openssl: openssl: Information disclosure via │
+usr/bin/alloy (gobinary)
+Total: 69 (HIGH: 67, CRITICAL: 2)
+│ github.com/antchfx/xpath          │ CVE-2026-32287      │ HIGH     │ fixed  │ v1.3.4            │ 1.3.6                                                     │ github.com/antchfx/xpath: github.com/antchfx/xpath: Denial   │
+│ github.com/apache/thrift          │ CVE-2026-41602      │          │        │ v0.21.0           │ 0.23.0                                                    │ github.com/apache/thrift: Apache Thrift: Integer Overflow in │
+│                                   │ CVE-2026-43871      │          │        │                   │ 0.24.0                                                    │ thrift: Apache Thrift: Denial of Service via infinite loop   │
+│ github.com/dvsekhvalnov/jose2go   │ CVE-2025-63811      │          │        │ v1.6.0            │ 1.7.0                                                     │ jose2go: jose2go: Denial-of-Service via crafted JWE token    │
+│ github.com/expr-lang/expr         │ CVE-2025-68156      │          │        │ v1.17.2           │ 1.17.7                                                    │ github.com/expr-lang/expr: Expr: Denial of Service via       │
+│ github.com/go-git/go-billy/v5     │ CVE-2026-44973      │          │        │ v5.6.0            │ 5.9.0                                                     │ github.com/go-git/go-billy: Go-billy: Arbitrary file access  │
+│ github.com/go-git/go-git/v5       │ CVE-2026-45022      │          │        │ v5.13.0           │ 5.19.0                                                    │ go-git is an extensible git implementation library written   │
+│                                   │ CVE-2026-71556      │          │        │                   │ 5.19.2                                                    │ github.com/go-git/go-git/v5: go-git: Arbitrary file          │
+│ github.com/go-jose/go-jose/v4     │ CVE-2026-116587     │          │        │ v4.0.5            │ 4.1.6                                                     │ github.com/go-jose/go-jose: go-jose: Denial of Service via   │
+│                                   │ CVE-2026-34986      │          │        │                   │ 4.1.4                                                     │ github.com/go-jose/go-jose/v3:                               │
+│ github.com/klauspost/compress     │ CVE-2026-63209      │          │        │ v1.18.0           │ 1.18.7                                                    │ github.com/klauspost/compress: klauspost/compress: Denial of │
+│ github.com/opencontainers/runc    │ CVE-2025-31133      │          │        │ v1.2.1            │ 1.2.8, 1.3.3, 1.4.0-rc.3                                  │ runc: container escape via 'masked path' abuse due to mount  │
+
+## grafana/grafana:12.0.0
+│ grafana/grafana:12.0.0 (alpine 3.21.3)                                           │  alpine  │       37        │
+│ usr/share/grafana/public/app/plugins/datasource/azuremonitor/package.json        │ node-pkg │        0        │
+│ usr/share/grafana/public/app/plugins/datasource/cloud-monitoring/package.json    │ node-pkg │        0        │
+│ usr/share/grafana/public/app/plugins/datasource/grafana-postgresql-datasource/p- │ node-pkg │        0        │
+│ ackage.json                                                                      │          │                 │
+│ usr/share/grafana/public/app/plugins/datasource/grafana-pyroscope-datasource/pa- │ node-pkg │        0        │
+│ ckage.json                                                                       │          │                 │
+│ usr/share/grafana/public/app/plugins/datasource/grafana-testdata-datasource/pac- │ node-pkg │        0        │
+│ kage.json                                                                        │          │                 │
+│ usr/share/grafana/public/app/plugins/datasource/jaeger/package.json              │ node-pkg │        0        │
+│ usr/share/grafana/public/app/plugins/datasource/mssql/package.json               │ node-pkg │        0        │
+│ usr/share/grafana/public/app/plugins/datasource/mysql/package.json               │ node-pkg │        0        │
+│ usr/share/grafana/public/app/plugins/datasource/parca/package.json               │ node-pkg │        0        │
+│ usr/share/grafana/public/app/plugins/datasource/tempo/package.json               │ node-pkg │        0        │
+│ usr/share/grafana/public/app/plugins/datasource/zipkin/package.json              │ node-pkg │        0        │
+│ usr/share/grafana/bin/grafana                                                    │ gobinary │       78        │
+│ usr/share/grafana/bin/grafana-cli                                                │ gobinary │       27        │
+│ usr/share/grafana/bin/grafana-server                                             │ gobinary │       27        │
+grafana/grafana:12.0.0 (alpine 3.21.3)
+Total: 37 (HIGH: 34, CRITICAL: 3)
+│ brotli-libs  │ CVE-2026-111497 │ CRITICAL │ fixed  │ 1.1.0-r2          │ 1.1.1-r0      │ brotli: Out-of-Bounds Write in Google Brotli Decoder         │
+│ c-ares       │ CVE-2026-33630  │ HIGH     │        │ 1.34.5-r0         │ 1.34.8-r0     │ c-ares: c-ares: Use-after-free / double-free in              │
+│ curl         │ CVE-2026-5773   │          │        │ 8.12.1-r1         │ 8.14.1-r3     │ curl: libcurl: Wrong file transfer due to incorrect SMB      │
+│              │ CVE-2026-6276   │          │        │                   │               │ curl: libcurl: Information disclosure due to cookie leak     │
+│              │ CVE-2026-8286   │          │        │                   │               │ curl: curl: Insecure connection establishment due to TLS     │
+
+## clamav/clamav:stable
+│ clamav/clamav:stable (alpine 3.24.4) │ alpine │        0        │
+
+# After remediation (2026-11-30T15:14:29Z): HIGH/CRITICAL with a fix available
+- sentinellms-app:latest: 0 []
+- sentinellms-nginx:dev: 0 []
+- sentinellms-postgres:latest: 0 []
+- sentinellms-redis:latest: 0 []
+- grafana/loki:3.7.11: 0 []
+- grafana/alloy:v1.22.0: 0 []
+- grafana/grafana:12.4.16: 2 ['github.com/grafana/tempo']
+- clamav/clamav:stable: 0 []

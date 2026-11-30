@@ -21,7 +21,7 @@
           <a class="nav-link small" href="{% url 'accounts:security' %}">{{ user.name|default:user.university_id }}</a>
           {# Sign-out is a POST with a CSRF token: a link or image elsewhere cannot log you out #}
           <form method="post" action="{% url 'accounts:logout' %}" class="m-0">{% csrf_token %}
-            <button type="submit" class="btn btn-outline-secondary btn-sm">Sign out</button>
+            <button type="submit" class="btn btn-outline-dark btn-sm">Sign out</button>
           </form>
         {% else %}
           <a class="btn btn-primary btn-sm" href="{% url 'accounts:login' %}">Sign in</a>
