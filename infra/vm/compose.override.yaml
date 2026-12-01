@@ -1,7 +1,38 @@
-# VM only (copied to /opt/sentinellms/compose.override.yaml by move_volumes_to_data_disk.sh):
-# the volumes that hold personal data live on the LUKS-encrypted data disk (proposal 5.4).
+# VM only (copied to /opt/sentinellms/compose.override.yaml by move_volumes_to_data_disk.sh and by the
+# deployment command): the volumes that hold personal data live on the LUKS-encrypted data disk
+# (proposal 5.4).
 volumes:
   pgdata:     { driver: local, driver_opts: { type: none, o: bind, device: /srv/data/pgdata } }
   filestore:  { driver: local, driver_opts: { type: none, o: bind, device: /srv/data/filestore } }
   logexports: { driver: local, driver_opts: { type: none, o: bind, device: /srv/data/logexports } }
   lokidata:   { driver: local, driver_opts: { type: none, o: bind, device: /srv/data/lokidata } }
+
+# E-mail (decision of 1 Dec 2026): the lecturer accepted the trycloudflare address, so there is no
+# university domain and no Brevo account. Every e-mail the system sends (invitations, password resets,
+# new-device warnings, Grafana alerts) is caught by Mailpit on the VM instead of leaving the server.
+# Its web inbox listens on the VM's loopback only and is opened through the SSH tunnel, like Grafana:
+#     ssh -i ~/.ssh/sentinellms_vm -p 2222 -L 8025:127.0.0.1:8025 mohamed@127.0.0.1  ->  http://localhost:8025
+x-mailpit-env: &mailpit-env
+  EMAIL_HOST: mailpit
+  EMAIL_PORT: "1025"
+  EMAIL_USE_TLS: "false"   # stays inside the internal app network; nothing leaves the VM
+
+services:
+  web:    { environment: *mailpit-env }
+  worker: { environment: *mailpit-env }
+  beat:   { environment: *mailpit-env }
+  grafana:
+    environment:
+      GF_SMTP_HOST: mailpit:1025
+      GF_SMTP_STARTTLS_POLICY: NoStartTLS
+  mailpit:
+    image: axllent/mailpit:${MAILPIT_IMAGE_TAG:-latest}
+    user: "65534:65534"   # nobody: the image defaults to root
+    networks: [app]
+    ports: ["127.0.0.1:8025:8025"]
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: [/tmp]
+    mem_limit: 64m
+    restart: unless-stopped
