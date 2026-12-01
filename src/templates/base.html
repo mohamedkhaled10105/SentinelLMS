@@ -13,19 +13,38 @@
 {# CSRF token for every HTMX request comes from the page, so the cookie can stay HttpOnly #}
 <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
   <a class="visually-hidden-focusable" href="#main">Skip to main content</a>
-  <nav class="navbar navbar-expand bg-body-tertiary border-bottom" aria-label="Main">
+  <nav class="navbar navbar-expand-md navbar-sentinel" data-bs-theme="dark" aria-label="Main">
     <div class="container">
-      <a class="navbar-brand fw-semibold" href="{% url 'core:home' %}">{{ SITE_NAME }}</a>
-      <div class="d-flex align-items-center gap-2 ms-auto">
-        {% if user.is_authenticated %}
-          <a class="nav-link small" href="{% url 'accounts:security' %}">{{ user.name|default:user.university_id }}</a>
-          {# Sign-out is a POST with a CSRF token: a link or image elsewhere cannot log you out #}
-          <form method="post" action="{% url 'accounts:logout' %}" class="m-0">{% csrf_token %}
-            <button type="submit" class="btn btn-outline-dark btn-sm">Sign out</button>
-          </form>
-        {% else %}
-          <a class="btn btn-primary btn-sm" href="{% url 'accounts:login' %}">Sign in</a>
-        {% endif %}
+      <a class="navbar-brand d-flex align-items-center gap-2" href="{% url 'core:home' %}">{% include "_icon.html" with name="shield-lock" %}<span>{{ SITE_NAME }}</span></a>
+      {% if NAV %}
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#main-nav" aria-controls="main-nav" aria-expanded="false" aria-label="Show menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="main-nav">
+        {# Quick links only: the home page lists everything this role may open, and every page checks permissions on the server #}
+        <ul class="navbar-nav me-auto">
+          <li class="nav-item"><a class="nav-link{% if request.path == '/' %} active{% endif %}" href="{% url 'core:home' %}">Home</a></li>
+          {% if NAV.courses %}<li class="nav-item"><a class="nav-link{% if request.path|slice:':9' == '/courses/' %} active{% endif %}" href="{% url 'courses:mine' %}">Courses</a></li>{% endif %}
+          {% if NAV.my_grades %}<li class="nav-item"><a class="nav-link{% if request.path|slice:':17' == '/assess/my-grades' %} active{% endif %}" href="{% url 'assessments:my_grades' %}">Grades</a></li>{% endif %}
+          {% if NAV.messages %}<li class="nav-item"><a class="nav-link{% if request.path|slice:':15' == '/talk/messages/' %} active{% endif %}" href="{% url 'communication:inbox' %}">Messages</a></li>{% endif %}
+          {% if NAV.dashboard %}<li class="nav-item"><a class="nav-link" href="{% url 'reports:dashboard' %}">Dashboard</a></li>{% endif %}
+          {% if NAV.security %}<li class="nav-item"><a class="nav-link" href="{% url 'rbac:security' %}">Security</a></li>{% endif %}
+        </ul>
+      {% else %}
+      <div class="ms-auto d-flex align-items-center">
+      {% endif %}
+        <div class="d-flex align-items-center gap-2">
+          {% if user.is_authenticated %}
+            <a class="nav-link user-chip d-flex align-items-center gap-2" href="{% url 'accounts:security' %}" title="Account security">
+              <span class="avatar" aria-hidden="true">{{ USER_INITIALS }}</span><span>{{ user.name|default:user.university_id }}</span></a>
+            {# Sign-out is a POST with a CSRF token: a link or image elsewhere cannot log you out #}
+            <form method="post" action="{% url 'accounts:logout' %}" class="m-0">{% csrf_token %}
+              <button type="submit" class="btn btn-signout btn-sm">Sign out</button>
+            </form>
+          {% else %}
+            <a class="btn btn-light btn-sm" href="{% url 'accounts:login' %}">Sign in</a>
+          {% endif %}
+        </div>
       </div>
     </div>
   </nav>
@@ -36,10 +55,13 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <footer class="border-top py-3 mt-auto">
+  <footer class="site-footer border-top py-3 mt-auto">
     <div class="container small d-flex flex-wrap gap-3 justify-content-between">
-      <span>&copy; {% now "Y" %} {{ SITE_NAME }}</span>
-      <a href="{% url 'core:security_report' %}">Report a security issue</a>
+      <span>&copy; {% now "Y" %} {{ SITE_NAME }} · Simpsons University</span>
+      <span class="d-flex gap-3">
+        {% if user.is_authenticated %}<a href="{% url 'privacy:notice' %}">Privacy notice</a>{% endif %}
+        <a href="{% url 'core:security_report' %}">{% include "_icon.html" with name="shield-exclamation" %} Report a security issue</a>
+      </span>
     </div>
   </footer>
   <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" integrity="{% sri 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>

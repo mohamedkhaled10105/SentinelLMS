@@ -1,40 +1,114 @@
 {% extends "base.html" %}
 {% block content %}
-<h1 class="h3">Welcome to {{ SITE_NAME }}</h1>
-<p class="lead">The secure learning management system for Simpsons University.</p>
 {% if user.is_authenticated %}
-  <p>You are signed in as <strong>{{ user.university_id }}</strong>.</p>
+  <div class="page-hero d-flex flex-wrap align-items-center gap-3 mb-4">
+    <span class="avatar avatar-lg" aria-hidden="true">{{ USER_INITIALS }}</span>
+    <div class="me-auto">
+      <h1 class="h3 mb-1">Welcome back, {{ user.name|default:user.university_id }}</h1>
+      <p class="text-body-secondary mb-0">{% if NAV.role_names %}{{ NAV.role_names|join:", " }} · {% endif %}{{ user.university_id }} · Simpsons University</p>
+    </div>
+    {% if user.mfa_enabled %}<span class="badge bg-success-subtle text-success-emphasis status-pill">{% include "_icon.html" with name="lock" %} Two-step verification on</span>{% endif %}
+  </div>
+
   {% if NAV.awareness_pending %}
-  <div class="alert alert-warning" role="alert">You have staff roles that are not active yet.
+  <div class="alert alert-warning" role="alert">{% include "_icon.html" with name="exclamation-triangle" %} You have staff roles that are not active yet.
     <a href="{% url 'rbac:awareness' %}">Read the security-awareness page</a> to activate them.</div>
   {% endif %}
-  <ul>
-    <li><a href="{% url 'accounts:security' %}">Account security: sessions, password and two-step verification</a></li>
-    {% if NAV.courses %}<li><a href="{% url 'courses:mine' %}">My courses</a></li>{% endif %}
-    {% if NAV.my_grades %}<li><a href="{% url 'assessments:my_grades' %}">My grades</a></li>{% endif %}
-    {% if NAV.my_exams %}<li><a href="{% url 'reports:my_exams' %}">My exams</a></li>
-      <li><a href="{% url 'reports:transcript' user.pk %}">My unofficial transcript</a></li>{% endif %}
-    {% if NAV.dashboard %}<li><a href="{% url 'reports:dashboard' %}">Institution dashboard</a></li>{% endif %}
-    {% if NAV.faculty_reports %}<li><a href="{% url 'reports:faculties' %}">Faculty reports</a></li>{% endif %}
-    {% if NAV.qa %}<li><a href="{% url 'reports:qa' %}">Course specifications and anonymised results</a></li>{% endif %}
-    {% if NAV.transcripts %}<li><a href="{% url 'reports:transcript_lookup' %}">Transcripts</a></li>{% endif %}
-    {% if NAV.exams %}<li><a href="{% url 'reports:exams' %}">Exam timetable and resits</a></li>{% endif %}
-    {% if NAV.attendance_own %}<li><a href="{% url 'attendance:mine' %}">My attendance</a></li>{% endif %}
-    {% if NAV.messages %}<li><a href="{% url 'communication:inbox' %}">Messages</a></li>{% endif %}
-    {% if NAV.advising %}<li><a href="{% url 'attendance:advisees' %}">My advisees</a></li>{% endif %}
-    <li><a href="{% url 'privacy:mine' %}">Privacy: my data, consents and requests</a></li>
-    {% if NAV.dsr_queue %}<li><a href="{% url 'privacy:queue' %}">Data-subject requests (DPO)</a></li>{% endif %}
-    {% if NAV.breaches %}<li><a href="{% url 'privacy:breaches' %}">Personal-data breach register</a></li>{% endif %}
-    {% if NAV.grade_changes %}<li><a href="{% url 'assessments:grade_changes' %}">Grade-change requests</a></li>{% endif %}
-    {% if NAV.grade_sheets %}<li><a href="{% url 'assessments:grade_sheets' %}">Grade sheets to lock</a></li>{% endif %}
-    {% if NAV.course_admin %}<li><a href="{% url 'courses:admin' %}">Course administration</a></li>{% endif %}
-    <li><a href="{% url 'rbac:my_roles' %}">My roles</a></li>
-    {% if NAV.roles %}<li><a href="{% url 'rbac:roles' %}">Role assignments</a></li>{% endif %}
-    {% if NAV.access_review %}<li><a href="{% url 'rbac:access_review' %}">Quarterly access review{% if NAV.access_review_due %} <span class="badge text-bg-warning">due</span>{% endif %}</a></li>{% endif %}
-    {% if NAV.helpdesk %}<li><a href="{% url 'rbac:helpdesk' %}">Helpdesk console</a></li>{% endif %}
-    {% if NAV.security %}<li><a href="{% url 'rbac:security' %}">Security console: events and audit log</a></li>{% endif %}
-  </ul>
+
+  {# Each card appears only when this account holds at least one of its permissions (menus only: every page checks on the server) #}
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3">
+    {% if NAV.courses or NAV.attendance_own or NAV.my_exams %}
+    <div class="col"><section class="card home-card h-100"><div class="card-body">
+      <h2 class="h6 card-title">{% include "_icon.html" with name="book" %} Learning</h2>
+      <ul class="list-unstyled mb-0">
+        {% if NAV.courses %}<li><a href="{% url 'courses:mine' %}">My courses</a></li>{% endif %}
+        {% if NAV.attendance_own %}<li><a href="{% url 'attendance:mine' %}">My attendance</a></li>{% endif %}
+        {% if NAV.my_exams %}<li><a href="{% url 'reports:my_exams' %}">My exams</a></li>{% endif %}
+      </ul>
+    </div></section></div>
+    {% endif %}
+
+    {% if NAV.my_grades or NAV.my_exams %}
+    <div class="col"><section class="card home-card h-100"><div class="card-body">
+      <h2 class="h6 card-title">{% include "_icon.html" with name="mortarboard" %} Records</h2>
+      <ul class="list-unstyled mb-0">
+        {% if NAV.my_grades %}<li><a href="{% url 'assessments:my_grades' %}">My grades</a></li>{% endif %}
+        {% if NAV.my_exams %}<li><a href="{% url 'reports:transcript' user.pk %}">My unofficial transcript</a></li>{% endif %}
+      </ul>
+    </div></section></div>
+    {% endif %}
+
+    {% if NAV.messages or NAV.advising %}
+    <div class="col"><section class="card home-card h-100"><div class="card-body">
+      <h2 class="h6 card-title">{% include "_icon.html" with name="chat-dots" %} Communication</h2>
+      <ul class="list-unstyled mb-0">
+        {% if NAV.messages %}<li><a href="{% url 'communication:inbox' %}">Messages</a></li>{% endif %}
+        {% if NAV.advising %}<li><a href="{% url 'attendance:advisees' %}">My advisees</a></li>{% endif %}
+      </ul>
+    </div></section></div>
+    {% endif %}
+
+    {% if NAV.grade_changes or NAV.grade_sheets or NAV.course_admin %}
+    <div class="col"><section class="card home-card h-100"><div class="card-body">
+      <h2 class="h6 card-title">{% include "_icon.html" with name="easel" %} Teaching and grades</h2>
+      <ul class="list-unstyled mb-0">
+        {% if NAV.course_admin %}<li><a href="{% url 'courses:admin' %}">Course administration</a></li>{% endif %}
+        {% if NAV.grade_changes %}<li><a href="{% url 'assessments:grade_changes' %}">Grade-change requests</a></li>{% endif %}
+        {% if NAV.grade_sheets %}<li><a href="{% url 'assessments:grade_sheets' %}">Grade sheets to lock</a></li>{% endif %}
+      </ul>
+    </div></section></div>
+    {% endif %}
+
+    {% if NAV.dashboard or NAV.faculty_reports or NAV.qa or NAV.transcripts or NAV.exams %}
+    <div class="col"><section class="card home-card h-100"><div class="card-body">
+      <h2 class="h6 card-title">{% include "_icon.html" with name="bar-chart" %} Reports and records office</h2>
+      <ul class="list-unstyled mb-0">
+        {% if NAV.dashboard %}<li><a href="{% url 'reports:dashboard' %}">Institution dashboard</a></li>{% endif %}
+        {% if NAV.faculty_reports %}<li><a href="{% url 'reports:faculties' %}">Faculty reports</a></li>{% endif %}
+        {% if NAV.qa %}<li><a href="{% url 'reports:qa' %}">Course specifications and anonymised results</a></li>{% endif %}
+        {% if NAV.transcripts %}<li><a href="{% url 'reports:transcript_lookup' %}">Transcripts</a></li>{% endif %}
+        {% if NAV.exams %}<li><a href="{% url 'reports:exams' %}">Exam timetable and resits</a></li>{% endif %}
+      </ul>
+    </div></section></div>
+    {% endif %}
+
+    {% if NAV.dsr_queue or NAV.breaches %}
+    <div class="col"><section class="card home-card h-100"><div class="card-body">
+      <h2 class="h6 card-title">{% include "_icon.html" with name="file-earmark-lock" %} Data protection</h2>
+      <ul class="list-unstyled mb-0">
+        {% if NAV.dsr_queue %}<li><a href="{% url 'privacy:queue' %}">Data-subject requests</a></li>{% endif %}
+        {% if NAV.breaches %}<li><a href="{% url 'privacy:breaches' %}">Personal-data breach register</a></li>{% endif %}
+      </ul>
+    </div></section></div>
+    {% endif %}
+
+    {% if NAV.roles or NAV.access_review or NAV.helpdesk or NAV.security %}
+    <div class="col"><section class="card home-card h-100"><div class="card-body">
+      <h2 class="h6 card-title">{% include "_icon.html" with name="person-gear" %} Access and security</h2>
+      <ul class="list-unstyled mb-0">
+        {% if NAV.roles %}<li><a href="{% url 'rbac:roles' %}">Role assignments</a></li>{% endif %}
+        {% if NAV.access_review %}<li><a href="{% url 'rbac:access_review' %}">Quarterly access review</a>{% if NAV.access_review_due %} <span class="badge text-bg-warning">due</span>{% endif %}</li>{% endif %}
+        {% if NAV.helpdesk %}<li><a href="{% url 'rbac:helpdesk' %}">Helpdesk console</a></li>{% endif %}
+        {% if NAV.security %}<li><a href="{% url 'rbac:security' %}">Security console: events and audit log</a></li>{% endif %}
+      </ul>
+    </div></section></div>
+    {% endif %}
+
+    <div class="col"><section class="card home-card h-100"><div class="card-body">
+      <h2 class="h6 card-title">{% include "_icon.html" with name="shield-check" %} Account and privacy</h2>
+      <ul class="list-unstyled mb-0">
+        <li><a href="{% url 'accounts:security' %}">Account security</a></li>
+        <li><a href="{% url 'privacy:mine' %}">Privacy: my data, consents and requests</a></li>
+        <li><a href="{% url 'rbac:my_roles' %}">My roles</a></li>
+      </ul>
+    </div></section></div>
+  </div>
 {% else %}
-  <p><a class="btn btn-primary" href="{% url 'accounts:login' %}">Sign in</a></p>
+  <div class="row justify-content-center"><div class="col-md-8 col-lg-6 text-center py-5">
+    <span class="auth-logo">{% include "_icon.html" with name="shield-lock" %}</span>
+    <h1 class="h3 mt-3">Welcome to {{ SITE_NAME }}</h1>
+    <p class="lead text-body-secondary">The secure learning management system for Simpsons University.</p>
+    <a class="btn btn-primary" href="{% url 'accounts:login' %}">Sign in</a>
+  </div></div>
 {% endif %}
 {% endblock %}

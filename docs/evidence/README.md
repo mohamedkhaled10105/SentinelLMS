@@ -173,3 +173,18 @@ Active tools ran against the production image with demo data (`compose.scan.yaml
 | `pip-audit.txt` | Python dependencies: no known vulnerabilities. |
 | `trivy.txt` | Trivy scan of every image, before and after remediation. |
 | `public-checks.txt` | Production VM through the quick tunnel: Nmap (only Cloudflare's front ports; VM listens only on SSH), testssl.sh at Cloudflare's shared edge (TLS 1.0/1.1 still offered there, finding F-01). |
+
+## ui/ (interface restyle, 1 Dec 2026)
+
+Taken by `scripts/screenshots/shoot.py ui` on the development stack. The restyle changed only templates and one stylesheet: no inline styles or scripts (the CSP and the template test still hold), icons from a 29-icon Bootstrap Icons sprite served from our own origin, and axe-core still finds **0 WCAG 2.2 AA violations** on 18 pages (`axe-results.md`).
+
+| File | Caption |
+|---|---|
+| `01-sign-in.png` | Sign-in page: centred card, reminder that every account uses two-step verification. |
+| `02-home-stu1.png` | Student home page: only the Learning, Records, Communication and Account cards. |
+| `03-home-lect.png` | Lecturer home page: teaching links appear, student-only links do not. |
+| `04-home-dpo.png` | Data Protection Officer: data-subject requests and the breach register. |
+| `05-home-secoff.png` | Security Officer: security console and the breach register; "Security" in the top bar. |
+| `06-home-admin.png` | System Administrator: role assignments, but no academic data. |
+| `07-course-page-student.png` | A course page with the new top bar ("Courses" highlighted). |
+| `axe-results.md` | Accessibility re-check after the restyle: 0 violations. |

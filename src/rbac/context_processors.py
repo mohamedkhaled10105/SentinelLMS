@@ -14,8 +14,14 @@ def nav(request):
         revoked_at__isnull=True,
         role__code__in=[r.code for r in catalogue.ROLES if r.staff],
     ).exists()
+    role_names = sorted(
+        set(
+            UserRole.objects.filter(user=user, revoked_at__isnull=True).values_list("role__name", flat=True)
+        )
+    )
     return {
         "NAV": {
+            "role_names": role_names,  # shown under the welcome heading; display only
             "roles": any(
                 access.has_any(user, p)
                 for p in (

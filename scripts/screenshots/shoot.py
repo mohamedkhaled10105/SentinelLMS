@@ -1179,7 +1179,25 @@ def axe(s: Shooter):
     print("total violating elements:", total)
 
 
+def ui(s: Shooter):
+    """The interface after the December 2026 restyle: sign-in page, and the home page per role
+    (each role sees only the cards its permissions allow)."""
+    anon = s.browser.new_context(ignore_https_errors=True, viewport={"width": 1366, "height": 800}).new_page()
+    anon.goto(f"{BASE}/accounts/login/")
+    s.shot(anon, "01-sign-in", full_page=False)
+    for n, uid in enumerate(["DEMO-STU1", "DEMO-LECT", "DEMO-DPO", "DEMO-SECOFF", "DEMO-ADMIN"], 2):
+        page = s.session(uid)
+        page.goto(f"{BASE}/")
+        s.shot(page, f"{n:02d}-home-{uid.split('-')[1].lower()}")
+        if uid == "DEMO-STU1":
+            page.goto(_course_url("KH6000CMD"))
+            page.wait_for_load_state("networkidle")
+            s.shot(page, "07-course-page-student")
+        page.context.close()
+
+
 PHASES = {
+    "ui": ui,
     "phase3": phase3,
     "phase4": phase4,
     "phase5": phase5,

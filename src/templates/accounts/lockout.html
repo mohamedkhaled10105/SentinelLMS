@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Too many attempts · {{ SITE_NAME }}{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+<div class="row justify-content-center"><div class="col-md-7 col-lg-5"><div class="card auth-card"><div class="card-body p-4">
 <h1 class="h4 mb-3">Too many attempts</h1>
 <div class="alert alert-warning" role="alert">For your security, sign-in is paused after too many failed attempts.</div>
 <p>Try again in {{ minutes }} minutes, or contact the IT helpdesk to unlock your account sooner.</p>
 <p class="small"><a href="{% url 'accounts:password_reset' %}">Forgotten your password?</a></p>
-</div></div>
+</div></div></div></div>
 {% endblock %}

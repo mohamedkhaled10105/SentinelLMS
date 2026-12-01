@@ -21,3 +21,69 @@ body { display: flex; flex-direction: column; }
 .w-reason { width: 11rem; }
 .w-text { width: 16rem; }
 .text-pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------- Look and feel (Dec 2026)
+   One palette: navy top bar, blue accents, white page and cards. Text/background pairs meet
+   WCAG 2.2 AA contrast (checked with axe). Still no inline styles: everything lives here. */
+:root {
+  --sentinel-navy: #0c447c;
+  --sentinel-blue: #185fa5;
+  --sentinel-blue-tint: #e6f1fb;
+  --bs-link-color: #185fa5;
+  --bs-link-color-rgb: 24, 95, 165;
+  --bs-link-hover-color: #0c447c;
+  --bs-link-hover-color-rgb: 12, 68, 124;
+}
+body { background-color: #fff; }
+.btn-primary {
+  --bs-btn-bg: var(--sentinel-blue); --bs-btn-border-color: var(--sentinel-blue);
+  --bs-btn-hover-bg: var(--sentinel-navy); --bs-btn-hover-border-color: var(--sentinel-navy);
+  --bs-btn-active-bg: var(--sentinel-navy); --bs-btn-active-border-color: var(--sentinel-navy);
+  --bs-btn-disabled-bg: var(--sentinel-blue); --bs-btn-disabled-border-color: var(--sentinel-blue);
+}
+
+/* Icons: Bootstrap Icons sprite (vendor/bootstrap-icons/icons.svg), sized with the text */
+.bi { width: 1em; height: 1em; vertical-align: -.125em; fill: currentColor; flex-shrink: 0; }
+
+/* Top bar */
+.navbar-sentinel { background-color: var(--sentinel-navy); }
+.navbar-sentinel .navbar-brand { color: #fff; font-weight: 600; }
+.navbar-sentinel .navbar-brand .bi { width: 1.35em; height: 1.35em; }
+.navbar-sentinel .nav-link { color: var(--sentinel-blue-tint); }
+.navbar-sentinel .nav-link:hover, .navbar-sentinel .nav-link:focus { color: #fff; }
+.navbar-sentinel .nav-link.active { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: .4rem; }
+.navbar-sentinel .user-chip { color: #fff; font-size: .9rem; }
+.btn-signout { color: #fff; border: 1px solid #85b7eb; }
+.btn-signout:hover, .btn-signout:focus { color: var(--sentinel-navy); background-color: #fff; border-color: #fff; }
+
+/* Initials circle (top bar and home page) */
+.avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 2rem; height: 2rem; border-radius: 50%; font-size: .8rem; font-weight: 600;
+  background-color: var(--sentinel-blue-tint); color: var(--sentinel-navy);
+}
+.avatar-lg { width: 3.25rem; height: 3.25rem; font-size: 1.1rem; }
+
+/* Home page */
+.page-hero { padding-bottom: 1rem; border-bottom: 1px solid var(--bs-border-color); }
+.status-pill { font-weight: 500; padding: .45rem .75rem; }
+.home-card { border-radius: .75rem; transition: border-color .15s ease, box-shadow .15s ease; }
+.home-card:hover { border-color: #85b7eb; box-shadow: 0 .25rem .75rem rgba(12, 68, 124, .08); }
+.home-card .card-title { color: var(--sentinel-navy); font-weight: 600; margin-bottom: .75rem; }
+.home-card .card-title .bi { color: var(--sentinel-blue); margin-right: .35rem; }
+.home-card li { padding: .2rem 0; }
+
+/* Sign-in, MFA and password pages */
+.auth-card { margin-top: 1.5rem; border-radius: 1rem; box-shadow: 0 .5rem 1.5rem rgba(12, 68, 124, .08); }
+.auth-logo {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 3.5rem; height: 3.5rem; border-radius: 50%;
+  background-color: var(--sentinel-blue-tint); color: var(--sentinel-navy);
+}
+.auth-logo .bi { width: 1.75rem; height: 1.75rem; }
+
+/* Every other page: calmer headings, cards and tables */
+main h1, main .h3, main .h4 { color: var(--sentinel-navy); }
+main .card { border-radius: .75rem; overflow: hidden; }
+main .table > thead > tr > th { background-color: #f3f6f9; color: #2c2c2a; font-weight: 600; }
+.site-footer { background-color: #f8f9fa; color: #5f5e5a; }

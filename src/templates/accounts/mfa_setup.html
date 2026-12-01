@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Set up two-step verification · {{ SITE_NAME }}{% endblock %}
 {% block content %}
-<div class="row justify-content-center"><div class="col-md-6 col-lg-5">
+<div class="row justify-content-center"><div class="col-md-7 col-lg-5"><div class="card auth-card"><div class="card-body p-4">
 <h1 class="h4 mb-3">Set up two-step verification</h1>
 <p>Every SentinelLMS account is protected by a second step: a 6-digit code from an app on your phone.</p>
 <ol>
@@ -16,5 +16,5 @@
   {% include "accounts/_form.html" %}
   <button type="submit" class="btn btn-primary w-100">Turn on two-step verification</button>
 </form>
-</div></div>
+</div></div></div></div>
 {% endblock %}
