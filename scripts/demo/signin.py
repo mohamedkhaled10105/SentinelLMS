@@ -40,6 +40,9 @@ def main() -> int:
     parser.add_argument("university_id", nargs="?", help="e.g. DEMO-STU1")
     parser.add_argument("--vm", action="store_true", help="use the live VM's demo accounts")
     parser.add_argument("--list", action="store_true", help="list the demo accounts")
+    parser.add_argument(
+        "--setup-key", action="store_true", help="show the key for a phone authenticator app"
+    )
     args = parser.parse_args()
 
     path = SECRETS / ("vm_demo_accounts.json" if args.vm else "demo_accounts.json")
@@ -59,6 +62,17 @@ def main() -> int:
     if account is None:
         print(f"No {args.university_id} in {path.name}. Use --list.", file=sys.stderr)
         return 1
+    if args.setup_key:
+        key = account["totp_secret"]
+        print(f"Add {account['university_id']} ({where}) to Google or Microsoft Authenticator:")
+        print("  1. In the app: + (Add) -> 'Enter a setup key'")
+        print("     (Microsoft Authenticator: 'Other account', then 'Enter code manually')")
+        print(f"  2. Account name : SentinelLMS {account['university_id']}")
+        print(f"  3. Key          : {' '.join(key[i:i + 4] for i in range(0, len(key), 4))}")
+        print("  4. Type: Time based (TOTP), 6 digits. The spaces in the key do not matter.")
+        print("Re-running seed_demo creates a new key; add the account again after that.")
+        return 0
+
     now = time.time()
     print(f"{account['name']} ({account['role']}), {where}")
     print(f"  University ID : {account['university_id']}")
