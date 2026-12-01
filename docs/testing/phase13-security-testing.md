@@ -81,6 +81,17 @@ local copy of the production build** with demo data, never against the public si
 | D-03 | **Colour contrast (axe, serious):** the dark "Sign out" button in the navigation bar | `btn-outline-dark` | axe: 0 violations on all 18 pages |
 | D-04 | **Trivy:** upstream PostgreSQL, Redis and Nginx images carried Alpine packages with fixed HIGH/CRITICAL CVEs; Loki 3.5.0, Alloy 1.9.0 and Grafana 12.0.0 were 18 months old | Own Dockerfiles (`docker/postgres`, `docker/redis`, `docker/nginx`) run `apk upgrade` at build (PostgreSQL also drops the unused `gosu`); Loki 3.7.11, Alloy v1.22.0, Grafana 12.4.16 | `trivy.txt` "After remediation": 0 except R95 |
 
+### Found in the demo rehearsal on the production VM (1 Dec 2026) and fixed
+
+| ID | Finding | Cause | Fix | Re-test |
+|---|---|---|---|---|
+| D-05 | **Uploads larger than 128 KB refused** with Nginx's plain "400 Bad Request" (ModSecurity rule 200002, "Failed to parse request body") | Phase 10 made Nginx read-only with an empty tmpfs on `/tmp`, which hid ModSecurity's `/tmp/modsecurity/*` folders; bodies over the 128 KB in-memory limit could not be buffered. The scans used small files, so they missed it | `MODSEC_TMP_DIR`, `MODSEC_UPLOAD_DIR`, `MODSEC_DATA_DIR` set to `/tmp` (`docker/nginx/Dockerfile`) | 1 MB multipart upload passes the WAF and reaches Django |
+| D-06 | **ModSecurity audit log stored session cookies, CSRF tokens and page content** (request and response headers and body) for every refused request; the log is shipped to Loki | Default audit log parts `ABIJDEFHZ` | `MODSEC_AUDIT_LOG_PARTS=AHZ`: only the transaction header and the rules that fired; URI and status stay in the access log, joined by the request ID (risk R87) | Blocked request with a marker cookie: marker found 0 times in the logs |
+| D-07 | Nginx's default 400 page showed the server name | No `error_page 400` | Own "Request not accepted" page with the request ID | Malformed multipart → SentinelLMS page, HTTP 400 |
+| D-08 | Every MFA code refused on the VM | NTP was off; the clock fell ~100 s behind after the VM was saved and resumed | `timedatectl set-ntp true` in `harden.sh` (risk R100) | `System clock synchronized: yes`; sign-in with a phone authenticator works |
+
+The session that appeared in the D-06 log output was ended (signed out) straight away.
+
 ### Defects found and fixed in earlier phases (for completeness)
 
 | Phase | Defect | Found by | Fix |

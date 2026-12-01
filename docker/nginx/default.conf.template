@@ -99,6 +99,7 @@ server {
     # Nginx's own error pages (WAF block, upload too large, rate limit, app down): short SentinelLMS
     # pages with the request ID for the helpdesk, instead of the default page that names the server
     # software. Django's own 403/404 pages pass through unchanged (proxy_intercept_errors is off).
+    error_page 400 @bad_request;
     error_page 403 @blocked;
     error_page 413 @too_large;
     error_page 429 @slow_down;
@@ -106,6 +107,12 @@ server {
     location @blocked {
         default_type text/html;
         return 403 '<!doctype html><html lang="en"><meta charset="utf-8"><title>Request blocked - SentinelLMS</title><h1>Request blocked</h1><p>The SentinelLMS web application firewall blocked this request because it looked like an attack, for example script or database code typed into a form.</p><p>If you think this is a mistake, contact the IT Helpdesk and quote reference <strong>$request_id</strong>.</p><p><a href="/">Back to SentinelLMS</a></p></html>';
+    }
+    # Rejected as malformed (by Nginx or by ModSecurity's request-body checks): our own page, so the
+    # response never shows Nginx's default page and its server name (found in the Dec 2026 rehearsal).
+    location @bad_request {
+        default_type text/html;
+        return 400 '<!doctype html><html lang="en"><meta charset="utf-8"><title>Request not accepted - SentinelLMS</title><h1>Request not accepted</h1><p>SentinelLMS could not accept this request. If you were uploading a file, try again; if it keeps happening, contact the IT Helpdesk and quote reference <strong>$request_id</strong>.</p><p><a href="/">Back to SentinelLMS</a></p></html>';
     }
     location @too_large {
         default_type text/html;

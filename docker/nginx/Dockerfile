@@ -32,6 +32,18 @@ ENV SERVER_NAME=${SERVER_NAME} \
     ACCESSLOG=/dev/stdout \
     ERRORLOG=/dev/stderr
 
+# Audit log parts (Dec 2026 fix): A = transaction header, H = which rules fired and why, Z = end.
+# Leaving out B/E/F/I/J keeps request and response headers (session cookies, CSRF tokens) and page
+# content out of the logs; the URI and status are in the Nginx access log, joined by the request ID.
+ENV MODSEC_AUDIT_LOG_PARTS=AHZ
+
+# The container's /tmp is an empty tmpfs (read-only root, Phase 10) that hides the image's
+# /tmp/modsecurity/* folders. Request bodies over ModSecurity's 128 KB in-memory limit are buffered
+# there, so larger uploads failed with rule 200002 "Failed to parse request body". Use /tmp itself.
+ENV MODSEC_TMP_DIR=/tmp \
+    MODSEC_UPLOAD_DIR=/tmp \
+    MODSEC_DATA_DIR=/tmp
+
 COPY --chown=nginx:nginx default.conf.template /etc/nginx/templates/conf.d/default.conf.template
 COPY --chown=nginx:nginx sentinel_proxy.conf /etc/nginx/sentinel_proxy.conf
 COPY --chown=nginx:nginx modsecurity/REQUEST-900-EXCLUSION-RULES-BEFORE-CRS.conf /opt/owasp-crs/rules/
