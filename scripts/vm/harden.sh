@@ -69,6 +69,12 @@ dictcheck = 1
 enforcing = 1
 EOF
 
+echo "== time: keep the clock synchronised (NTP via systemd-timesyncd)"
+# MFA codes (TOTP) and log timestamps depend on correct time. Found 1 Dec 2026: with NTP off, the
+# clock fell ~100 s behind after the VM was saved and resumed, and every 6-digit code was refused.
+timedatectl set-ntp true
+systemctl restart systemd-timesyncd
+
 echo "== firewall (UFW): deny inbound except SSH from the VirtualBox NAT"
 ufw --force reset >/dev/null
 ufw default deny incoming
