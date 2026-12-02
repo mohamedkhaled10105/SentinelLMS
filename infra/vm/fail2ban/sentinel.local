@@ -9,4 +9,8 @@ banaction = ufw
 [sshd]
 enabled  = true
 backend  = systemd
-mode     = aggressive
+# "normal": failed logins and invalid users count. "aggressive" also counted connections that close
+# before the SSH banner, which happens whenever the VM is still booting; because every connection from
+# the laptop arrives from the VirtualBox NAT address 10.0.2.2, that banned the only administrator for
+# an hour (found twice in the Dec 2026 rehearsal). Key-only SSH means guessing still gets banned.
+mode     = normal
