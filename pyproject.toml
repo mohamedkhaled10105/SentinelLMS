@@ -19,7 +19,7 @@ filterwarnings = [
 line-length = 110
 target-version = "py312"
 src = ["src"]
-extend-exclude = ["src/*/migrations/*"]
+extend-exclude = ["src/*/migrations/*", "scripts/report/*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S", "DJ"]
