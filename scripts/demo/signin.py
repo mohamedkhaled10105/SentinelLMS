@@ -41,6 +41,9 @@ def main() -> int:
     parser.add_argument("--vm", action="store_true", help="use the live VM's demo accounts")
     parser.add_argument("--list", action="store_true", help="list the demo accounts")
     parser.add_argument(
+        "--passwords", action="store_true", help="with --list: also show each account's password"
+    )
+    parser.add_argument(
         "--setup-key", action="store_true", help="show the key for a phone authenticator app"
     )
     args = parser.parse_args()
@@ -55,7 +58,10 @@ def main() -> int:
     if args.list or not args.university_id:
         print(f"Demo accounts ({where}):")
         for uid, a in accounts.items():
-            print(f"  {uid:<12} {a['role']:<20} {a['name']}")
+            extra = f"  {a['password']}" if args.passwords else ""
+            print(f"  {uid:<12} {a['role']:<20} {a['name']:<20}{extra}")
+        if args.passwords:
+            print("Keep this window private; close it when you are done.")
         return 0
 
     account = accounts.get(args.university_id.upper())
