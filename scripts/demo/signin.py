@@ -50,7 +50,7 @@ def main() -> int:
 
     path = SECRETS / ("vm_demo_accounts.json" if args.vm else "demo_accounts.json")
     if not path.exists():
-        print(f"{path} not found: run seed_demo first (see docs/demo/show-me-guide.md).", file=sys.stderr)
+        print(f"{path} not found: run seed_demo first.", file=sys.stderr)
         return 1
     accounts = {a["university_id"]: a for a in json.loads(path.read_text(encoding="utf-8"))["accounts"]}
     where = "live VM" if args.vm else "local copy"
