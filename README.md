@@ -77,7 +77,8 @@ role becomes active. All other roles are granted on `/access/roles/`, under sepa
 
 ## Database, encryption and audit log
 
-- 36 tables (proposal Section 3) with random UUID keys. National ID, phone and MFA secrets are
+- 38 tables (the 36 of proposal Section 3, plus the breach register and exam timetables) with
+  random UUID keys. National ID, phone and MFA secrets are
   encrypted with Fernet before they reach PostgreSQL; the keys are in `secrets/fernet_keys`
   (newest first) and `secrets/blind_index_key`.
 - `audit_log` is append-only and hash-chained by a database trigger. Check the chain (also runs

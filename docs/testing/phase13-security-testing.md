@@ -36,7 +36,7 @@ local copy of the production build** with demo data, never against the public si
 | axe-core | WCAG 2.0/2.1/2.2 A and AA, 18 pages, 5 roles | **0 violations** (after one fix) | `axe-results.md` |
 | pip-audit | Known CVEs in Python dependencies | **No known vulnerabilities** | `pip-audit.txt` |
 | Trivy | Known CVEs in every container image | HIGH/CRITICAL with a fix: **0** for every image except 2 in Grafana's bundled Tempo library (R95) | `trivy.txt` |
-| Automated tests | Unit, integration, access matrix | **301 passed** | CI and `pytest` |
+| Automated tests | Unit, integration, access matrix | **308 passed** | CI and `pytest` |
 
 ## 3. Test cases (T-xx)
 
@@ -69,6 +69,7 @@ local copy of the production build** with demo data, never against the public si
 | T-25 | Public site: TLS at Cloudflare's edge | TLS 1.2/1.3, valid certificate | Valid certificate; **TLS 1.0/1.1 offered by Cloudflare's shared zone** (F-01, accepted until the own domain) |
 | T-26 | Production Nginx: HSTS also on WAF 403 and rate-limit 429 responses | `Strict-Transport-Security` present | Pass (section 5) |
 | T-27 | VM: no passwordless `sudo` left | `sudo` asks for the password | Pass (section 6) |
+| T-32 | Stolen session cookie replayed from a second browser (`src/accounts/tests/test_session_hijack.py`, added 5 Dec 2026) | Works only while the session is alive; refused after sign-out, "sign out all other sessions" and password change; a cookie taken before MFA is useless | Pass (7 checks) |
 
 ## 4. Findings and what was done
 
