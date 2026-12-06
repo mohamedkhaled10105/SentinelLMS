@@ -1,7 +1,7 @@
 # Runtime dependencies (proposal Section 4). Compile with:
 #   docker run --rm -v "$PWD:/w" -w /w python:3.12-slim-trixie sh -c \
 #     "pip install -q pip-tools && pip-compile --generate-hashes --allow-unsafe --strip-extras -o requirements/base.txt requirements/base.in"
-Django>=5.2,<5.3          # LTS, security support to April 2028
+Django>=5.2.20,<5.3          # LTS, security support to April 2028
 psycopg[binary]>=3.2      # PostgreSQL 16 driver
 gunicorn
 celery[redis]
