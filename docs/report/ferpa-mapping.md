@@ -1,6 +1,6 @@
 # FERPA mapping (updated after Phase 8, 30 November 2026)
 
-> Draft for the final report. Status column: **Built** = implemented and tested; **Planned** =
+> Status column: **Built** = implemented and tested; **Planned** =
 > scheduled phase. Finalised after Phase 8 (privacy module); record-view logging and report exports are completed in Phase 9.
 
 ## Why FERPA applies to SentinelLMS

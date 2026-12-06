@@ -35,7 +35,6 @@ from `manage.py seed_demo`), so they can be re-taken identically after any chang
 | `06-role-refused-out-of-scope.png` | Separation of duties and scope: the Head of Computer Science is refused when trying to assign a lecturer to an Accounting course. |
 | `07-helpdesk-identity-check.png` | Helpdesk console: account status only (no grades or content); resetting two-step verification requires a recorded identity check and a reason. |
 | `08-audit-log.png` | Hash-chained audit log (read-only): every login, lookup, role grant and refused action ("denied") with actor, IP and row hash. |
-| `09-ci-green.png` | *(taken by hand)* GitHub Actions CI for the Phase 3 commit: all four jobs pass. |
 
 ## phase4/ (courses and content, 28 Nov 2026)
 
@@ -92,7 +91,7 @@ Taken automatically by `scripts/screenshots/shoot.py phase7` (eight demo account
 | `04-forum-moderator-view.png` | The same thread for the Lecturer: the hidden post is kept as evidence, with who hid it; Hide needs a reason (audited). |
 | `05-compose-contacts-only.png` | New message: the recipient list holds only people the student shares a course with, plus their advisor. No directory, so no account enumeration. |
 | `06-message-recipient.png` | The Lecturer reads the message. Plain text only, auto-escaped. |
-| `07-message-sysadmin-404.png` | The System Administrator opens the same message URL: 404, so even its existence is hidden. |
+| `07-message-sysadmin-404.png` | The System Administrator opens the same message URL: 404, so even its existence is hidden. Taken in development (DEBUG on), which is why Django lists its URL patterns; production has DEBUG off and shows a plain 404 page. |
 | `08-attendance-sheet.png` | Attendance sheet: the Lecturer records a session for enrolled students only; Mona is flagged below 75% (excused absences not counted). |
 | `09-my-attendance.png` | The student's own attendance summary. |
 | `10-advisor-advisee.png` | The Academic Advisor sees their advisee's enrolments, attendance and released grades only (never drafts) and writes notes stored encrypted. |
@@ -141,9 +140,10 @@ Taken automatically by `scripts/screenshots/shoot.py phase11` after a live drill
 |---|---|
 | `01-alerts-firing.png` | Grafana alert list during the drill: the firing alerts, each labelled with its MITRE ATT&CK technique. |
 | `02-all-alert-rules.png` | All ten provisioned alert rules (proposal 5.7), defined as code in `scripts/gen_grafana.py`. |
-| `03-security-dashboard.png` | Security overview: security events by type, failed logins by IP, WAF blocks, HTTP status codes, audit actions, log volume per service, and the latest security events. |
+| `03-security-dashboard.png` | Captured before the panels finished loading, so the page is empty. The panels are defined in `scripts/gen_grafana.py`; the alerts are shown in `01-alerts-firing.png`. |
 | `04-alert-emails.png` | The alert e-mails delivered to the Security Officer (Mailpit in development; Brevo in production). |
 | `05-alert-email-detail.png` | One alert e-mail: summary, description, ATT&CK technique and the runbook link. |
+| `06-user-new-device-email.png` | The user's own "New sign-in to your SentinelLMS account" e-mail, with the device, IP address and time (Mailpit in development). |
 
 ## phase12/ (VM hardening, encryption at rest, backups, 30 Nov 2026)
 
