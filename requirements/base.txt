@@ -266,9 +266,9 @@ django-csp==4.0 \
     --hash=sha256:b27010bb702eb20a3dad329178df2b61a2b82d338b70fbdc13c3a3bd28712833 \
     --hash=sha256:d5a0a05463a6b75a4f1fc1828c58c89af8db9364d09fc6e12f122b4d7f3d00dc
     # via -r base.in
-django-otp==1.7.5 \
-    --hash=sha256:475d4111e07d61616996f098d08d29884da6397273a11f53c1b8e8c75d27e1dc \
-    --hash=sha256:7f554d21dcd035550c3b8e3f154b1f422fee71fdc75c8a3bf96e42a2ea6dafcc
+django-otp==1.7.6 \
+    --hash=sha256:2a618765a6f3cae2afd697e94ec41037b479332eec2f3a3b7d89a5f1e3f6210c \
+    --hash=sha256:58d13cdea0a79df8f920771d85edddcfd25edcf2bad7f4c49e60aafe35a9ba6d
     # via -r base.in
 gunicorn==27.0.1 \
     --hash=sha256:378b26b9a38adcf4592f28828233c1716acc55e833ea06bf48719782efaa0d10 \
